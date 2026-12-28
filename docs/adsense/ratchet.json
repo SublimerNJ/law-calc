@@ -1,9 +1,9 @@
 {
-  "sourceNormalizedRepeats": 34,
-  "sourceExamplesWithoutDigits": 75,
-  "sourceMarkerHits": 159,
+  "sourceNormalizedRepeats": 0,
+  "sourceExamplesWithoutDigits": 0,
+  "sourceMarkerHits": 0,
   "sourceOtherFailures": 0,
-  "localNormalizedRepeats": 48,
+  "localNormalizedRepeats": 0,
   "liveNormalizedRepeats": 48,
-  "updatedAt": "2026-10-19"
+  "updatedAt": "2026-12-28"
 }

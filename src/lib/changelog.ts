@@ -15,7 +15,7 @@ export interface ChangelogEntry {
 
 const REPOSITORY_URL = 'https://github.com/SublimerNJ/law-calc';
 
-export const CHANGELOG_LAST_MODIFIED = '2026-10-15';
+export const CHANGELOG_LAST_MODIFIED = '2026-12-28';
 
 const commitSource = (commit: string): ChangelogSource => ({
   label: `Git 커밋 ${commit}`,
@@ -23,6 +23,25 @@ const commitSource = (commit: string): ChangelogSource => ({
 });
 
 export const CHANGELOG_ENTRIES: readonly ChangelogEntry[] = [
+  {
+    date: '2026-12-28',
+    title: '부상 일실수입과 소송비용 계산을 고치고 도구별 예시를 정리했습니다',
+    summary: '부상 사례의 예상 소득 손실을 두 방식으로 비교할 수 있습니다. 법원 비용은 절차별 송달 횟수와 단가를 구분했습니다.',
+    changes: [
+      '부상 후 일실수입에서 사망사건의 생계비를 일괄 공제하던 오류를 고쳤습니다. 같은 소득과 기간으로 호프만식과 라이프니츠식의 차이를 비교할 수 있습니다.',
+      '소송·지급명령·민사조정·가사사건에 2026년 7월부터 적용되는 법원 e-Post 송달료 1회분 5,640원을 반영했습니다.',
+      '월세 세액공제는 실제 납부한 달 수를 반영합니다. 연차수당은 정확히 1년을 일하고 계약이 만료되는 사례를 따로 설명했습니다.',
+      '도구마다 입력한 값과 결과를 대조할 수 있는 예시를 두고, 계산에서 제외하는 항목과 원문 자료를 연결했습니다.',
+    ],
+    commit: 'd246670',
+    commitUrl: `${REPOSITORY_URL}/commit/d246670`,
+    sources: [
+      commitSource('d246670'),
+      { label: '일실수입 산정 사례 · 부상', href: 'https://www.law.go.kr/LSW/precInfoP.do?precSeq=197800' },
+      { label: '법원 송달료 인상 안내', href: 'https://www.scourt.go.kr/portal/dcboard/DcNewsViewAction.work?cbub_code=000600&gubun=41&pageIndex=1&seqnum=20986' },
+      { label: '대법원 2021다227100 · 1년 계약과 연차', href: 'https://www.law.go.kr/LSW/precInfoP.do?evtNo=2021다227100' },
+    ],
+  },
   {
     date: '2026-10-15',
     title: '변호사보수 산입 계산기를 규칙 별표와 사건 유형별 검산 흐름으로 재작성했습니다',
