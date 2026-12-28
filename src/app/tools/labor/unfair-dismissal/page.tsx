@@ -23,8 +23,8 @@ function parseMoney(value: string): number {
 }
 
 function calculateCalendarDays(startDate: string, endDate: string): number {
-  const start = new Date(`${startDate}T00:00:00`);
-  const end = new Date(`${endDate}T00:00:00`);
+  const start = new Date(`${startDate}T00:00:00Z`);
+  const end = new Date(`${endDate}T00:00:00Z`);
   return Math.round((end.getTime() - start.getTime()) / MILLISECONDS_PER_DAY);
 }
 
@@ -72,11 +72,17 @@ export default function UnfairDismissalPage() {
     };
 
   return (
-    <CalculatorLayout tool={tool} category={category}>
-      <div className="premium-card p-6 mb-4">
+    <CalculatorLayout tool={tool} category={category} onExample={(i) => {
+      setDailyAverageWage(i === 0 ? '100000' : '123456');
+      setDismissalDate('2026-01-01');
+      setCalculationEndDate(i === 0 ? '2026-06-30' : '2026-01-31');
+      setResult(null);
+      setError(null);
+    }}>
+      <div className="premium-card p-6 mb-4" onChange={() => { setResult(null); setError(null); }}>
         <h2 className="text-lg font-semibold text-slate-900 mb-2">임금상당액 입력</h2>
         <p className="text-sm text-slate-600 leading-relaxed mb-4">
-          근로기준법 제30조의 해고기간 임금상당액을, 입력한 1일 기준 임금과 기간으로 계산합니다.
+          근로기준법 제30조의 해고기간 임금상당액을 입력한 1일 기준 임금과 기간으로 계산합니다. 해고일은 포함하고 계산 종료일은 제외합니다.
           위로금·추가 금전보상·중간수입 공제·해고예고수당·퇴직금은 계산하지 않습니다.
         </p>
 
@@ -130,6 +136,7 @@ export default function UnfairDismissalPage() {
 
         <button
           type="button"
+          data-calculate
           onClick={handleCalculate}
           className="w-full bg-teal-700 hover:bg-teal-900 text-white font-semibold py-3 rounded-lg transition-colors"
         >

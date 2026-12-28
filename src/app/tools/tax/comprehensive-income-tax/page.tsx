@@ -59,14 +59,15 @@ function calculate(
 ): Result {
   const basicDeduction = dependents * 1_500_000;
   const pensionDeduction = pensionPaid;
-  const healthDeduction = healthPaid;
+  const healthDeduction = hasEarnedIncome ? healthPaid : 0;
   const totalDeduction = basicDeduction + pensionDeduction + healthDeduction;
   const taxBase = Math.max(totalIncome - totalDeduction, 0);
 
   const { tax, rate } = calcTax(taxBase);
   const computedTax = Math.floor(tax);
 
-  const standardCredit = hasEarnedIncome ? 130_000 : 70_000;
+  // 건강보험료 특별소득공제를 신청한 경우 표준세액공제를 함께 적용하지 않는다.
+  const standardCredit = !hasEarnedIncome ? 70_000 : healthDeduction > 0 ? 0 : 130_000;
   const determinedTax = Math.max(computedTax - standardCredit, 0);
   const localTax = Math.floor(determinedTax * 0.1);
   const totalTax = determinedTax + localTax;
@@ -129,8 +130,25 @@ export default function ComprehensiveIncomeTaxPage() {
       return;
     }
 
+    const count = Number(dependents);
+    if (!Number.isSafeInteger(count) || count < 1 || !Number.isSafeInteger(count * 1_500_000)) {
+      setError('기본공제 인원에 본인을 포함해 1명 이상 입력하세요.');
+      setResult(null);
+      return;
+    }
+    if (incomeTypes.size === 0) {
+      setError('소득 종류를 하나 이상 선택하세요.');
+      setResult(null);
+      return;
+    }
+
     const pension = parseInt((pensionPaid || '0').replace(/,/g, ''), 10) || 0;
-    const health = parseInt((healthPaid || '0').replace(/,/g, ''), 10) || 0;
+    const health = incomeTypes.has('earned') ? Number(healthPaid) : 0;
+    if (![income, pension, health].every(Number.isSafeInteger)) {
+      setError('금액이 너무 큽니다. 원 단위 입력값을 확인하세요.');
+      setResult(null);
+      return;
+    }
 
     if (income > 1_000_000_000) {
       setWarning('종합소득금액이 10억원을 초과합니다. 입력값을 확인해주세요.');
@@ -138,7 +156,7 @@ export default function ComprehensiveIncomeTaxPage() {
       setWarning('공제액이 소득금액을 초과합니다. 입력값을 확인해주세요.');
     }
 
-    setResult(calculate(income, parseInt(dependents) || 1, pension, health, incomeTypes.has('earned')));
+    setResult(calculate(income, count, pension, health, incomeTypes.has('earned')));
   };
 
   const numInput = (value: string, setter: (v: string) => void, placeholder: string) => ({
@@ -160,20 +178,33 @@ export default function ComprehensiveIncomeTaxPage() {
         { label: '과세표준', value: result.taxBase },
         { label: '산출세액', value: result.computedTax },
         { label: '표준세액공제', value: result.standardCredit },
-        { label: '결정세액', value: result.determinedTax },
+        { label: '예상 소득세', value: result.determinedTax },
         { label: '지방소득세', value: result.localTax },
-        { label: '총 납부세액', value: result.totalTax },
+        { label: '기납부세액 차감 전 합계', value: result.totalTax },
       ]
     : [];
 
   return (
-    <CalculatorLayout tool={tool} category={category}>
-      <div className="premium-card p-6 mb-4">
+    <CalculatorLayout
+      tool={tool}
+      category={category}
+      onExample={(i) => {
+        setTotalIncome(i === 0 ? '15500000' : '16500000');
+        setIncomeTypes(new Set(['business']));
+        setDependents('1');
+        setPensionPaid('0');
+        setHealthPaid('0');
+        setResult(null);
+        setError(null);
+        setWarning(null);
+      }}
+    >
+      <div className="premium-card p-6 mb-4" onChange={() => { setResult(null); setError(null); setWarning(null); }}>
         <h2 className="text-lg font-semibold text-slate-900 mb-4">계산 정보 입력</h2>
 
         <div className="mb-4">
-          <label className="block text-sm text-slate-600 mb-2">종합소득금액 (원) *</label>
-          <input {...numInput(totalIncome, setTotalIncome, '예: 80,000,000')} />
+          <label htmlFor="comprehensive-income-tax-income" className="block text-sm text-slate-600 mb-2">종합소득금액 (원) *</label>
+          <input id="comprehensive-income-tax-income" {...numInput(totalIncome, setTotalIncome, '예: 80,000,000')} />
           {totalIncome && (
             <p className="text-xs text-gray-500 mt-1">{parseInt(totalIncome).toLocaleString('ko-KR')}원</p>
           )}
@@ -197,8 +228,8 @@ export default function ComprehensiveIncomeTaxPage() {
         </div>
 
         <div className="mb-4">
-          <label className="block text-sm text-slate-600 mb-2">인적공제 대상 인원수 (본인 포함) *</label>
-          <input
+          <label htmlFor="comprehensive-income-tax-people" className="block text-sm text-slate-600 mb-2">인적공제 대상 인원수 (본인 포함) *</label>
+          <input id="comprehensive-income-tax-people"
             type="text"
             inputMode="numeric"
             min="1"
@@ -209,19 +240,26 @@ export default function ComprehensiveIncomeTaxPage() {
         </div>
 
         <div className="mb-4">
-          <label className="block text-sm text-slate-600 mb-2">국민연금보험료 납부액 (원)</label>
-          <input {...numInput(pensionPaid, setPensionPaid, '예: 4,500,000')} />
+          <label htmlFor="comprehensive-income-tax-pension" className="block text-sm text-slate-600 mb-2">국민연금보험료 납부액 (원)</label>
+          <input id="comprehensive-income-tax-pension" {...numInput(pensionPaid, setPensionPaid, '예: 4,500,000')} />
         </div>
 
         <div className="mb-6">
-          <label className="block text-sm text-slate-600 mb-2">건강보험료 납부액 (원)</label>
-          <input {...numInput(healthPaid, setHealthPaid, '예: 3,000,000')} />
+          <label htmlFor="health-deduction" className="block text-sm text-slate-600 mb-2">근로자 본인 부담 건강보험료 중 공제 신청액 (원)</label>
+          <input id="health-deduction" disabled={!incomeTypes.has('earned')}
+            {...numInput(incomeTypes.has('earned') ? healthPaid : '', setHealthPaid, '예: 3,000,000')} />
+          <p className="mt-1 text-xs leading-5 text-slate-600">
+            {incomeTypes.has('earned')
+              ? '공제액을 입력하면 표준세액공제를 적용하지 않습니다. 0원으로 다시 계산하면 표준세액공제 13만 원을 선택한 경우와 비교할 수 있습니다.'
+              : '건강보험료 특별소득공제는 근로소득이 있을 때만 적용합니다. 근로소득이 없는 일반 납세자는 표준세액공제 7만 원을 가정합니다.'}
+          </p>
         </div>
 
-        {error && <p className="text-red-500 text-sm mb-3">{error}</p>}
-        {warning && <p className="text-orange-500 text-sm mb-3">{warning}</p>}
+        {error && <p role="alert" className="text-red-700 text-sm mb-3">{error}</p>}
+        {warning && <p role="status" className="text-amber-800 text-sm mb-3">{warning}</p>}
 
         <button
+          data-calculate
           onClick={handleCalculate}
           className="w-full py-3 rounded-lg font-semibold text-white transition-opacity hover:opacity-90"
           style={{ backgroundColor: category.color }}
@@ -242,8 +280,8 @@ export default function ComprehensiveIncomeTaxPage() {
           )}
 
           <div className="mb-4 p-3 rounded-lg bg-[#10b981]/10 border border-[#10b981]/30">
-            <p className="text-sm text-[#10b981]">
-              적용세율: {result.rate} | {result.bracketInfo}
+            <p className="text-sm text-teal-900">
+              과세표준의 마지막 구간은 {result.bracketInfo}입니다. 각 구간에 속한 금액에 그 구간의 세율을 적용합니다.
             </p>
           </div>
 
@@ -276,19 +314,20 @@ export default function ComprehensiveIncomeTaxPage() {
     건강보험료공제  ${formatNumber(result.healthDeduction)}원
 ────────────────────────────────
 과세표준           ${formatNumber(result.taxBase)}원
-× 세율             ${result.rate}
+구간별 누진 계산 · 최고 적용세율 ${result.rate}
 = 산출세액         ${formatNumber(result.computedTax)}원
 (-) 표준세액공제   ${formatNumber(result.standardCredit)}원
-= 결정세액         ${formatNumber(result.determinedTax)}원
+= 예상 소득세         ${formatNumber(result.determinedTax)}원
 (+) 지방소득세     ${formatNumber(result.localTax)}원
 ────────────────────────────────
-총 납부세액        ${formatNumber(result.totalTax)}원`}
+기납부세액 차감 전 합계        ${formatNumber(result.totalTax)}원`}
             </pre>
           </div>
 
           <div className="mt-4 pt-4 border-t border-slate-200">
             <p className="text-xs text-gray-500">
-              법적 근거: 소득세법 제14조(종합소득), 제50조(기본공제), 제55조(세율), 제59조의4(표준세액공제)
+              근로소득세액공제, 성실사업자 특례, 원천징수세액과 가산세는 반영하지 않았습니다.
+              소득세법 제50조, 제52조, 제55조, 제59조의4를 참고하세요.
             </p>
           </div>
         </div>
@@ -297,13 +336,13 @@ export default function ComprehensiveIncomeTaxPage() {
       )}
 
       <div className="premium-card p-6 mt-4">
-        <h2 className="text-lg font-semibold text-slate-900 mb-4">절세 방법</h2>
+        <h2 className="text-lg font-semibold text-slate-900 mb-4">신고 전 확인할 자료</h2>
         <ul className="space-y-3">
           {[
-            { num: '1', text: '필요경비 증빙 철저히 (사업소득)' },
-            { num: '2', text: '기장의무 이행 시 세액공제 20%' },
-            { num: '3', text: '성실신고확인 대상자 의료비/교육비 공제 가능' },
-            { num: '4', text: '5월 신고 기한 엄수 (가산세 방지)' },
+            { num: '1', text: '사업소득은 장부와 영수증을 대조해 필요경비를 확인하세요.' },
+            { num: '2', text: '간편장부 대상자가 복식부기로 신고했다면 기장세액공제 요건과 제출 서류를 확인하세요.' },
+            { num: '3', text: '근로소득이 함께 있다면 원천징수영수증에서 이미 공제한 항목을 확인하세요.' },
+            { num: '4', text: '지급명세서에서 미리 낸 세금을 확인해 신고서와 대조하세요.' },
           ].map(item => (
             <li key={item.num} className="flex items-start gap-3">
               <span

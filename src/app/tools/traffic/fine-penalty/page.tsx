@@ -32,7 +32,13 @@ export default function FinePenaltyPage() {
   const surcharge = stage === 'late' ? fineSurcharge(base, Number(months)) : 0;
 
   return (
-    <CalculatorLayout tool={tool} category={category}>
+    <CalculatorLayout tool={tool} category={category} onExample={(i) => {
+      setIndex(i === 0 ? 0 : 1);
+      setAmount('');
+      setStage('late');
+      setMonths(i === 0 ? '0' : '2');
+      setShow(false);
+    }}>
       <form className="space-y-5 text-sm text-slate-800" onChange={() => setShow(false)}
         onSubmit={e => { e.preventDefault(); setShow(true); }}>
         <label className="block">
@@ -64,7 +70,7 @@ export default function FinePenaltyPage() {
             <input className={field} type="number" min="0" step="1" required inputMode="numeric" value={months} onChange={e => setMonths(e.target.value)} />
           </label>
         )}
-        <button className="w-full rounded-lg bg-teal-800 py-3 font-semibold text-white">과태료 계산하기</button>
+        <button data-calculate type="submit" className="w-full rounded-lg bg-teal-800 py-3 font-semibold text-white">과태료 계산하기</button>
       </form>
       {show && (
         <section aria-live="polite" className="mt-5 space-y-2 rounded-xl bg-teal-50 p-4 text-sm text-teal-900">

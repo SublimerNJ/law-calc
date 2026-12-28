@@ -60,7 +60,7 @@ export default function DtiPage() {
     }
 
     const otherInterest = parseInt(monthlyOtherInterest, 10) || 0;
-    if (!warning && (mortgage + otherInterest) * 12 > income) {
+    if (income <= 1_000_000_000 && (mortgage + otherInterest) * 12 > income) {
       setWarning('연간 상환액이 연소득을 초과합니다. DTI가 100%를 넘을 수 있습니다.');
     }
 
@@ -84,13 +84,25 @@ export default function DtiPage() {
   };
 
   return (
-    <CalculatorLayout tool={tool} category={category}>
-      <div className="premium-card p-6 mb-4">
+    <CalculatorLayout
+      tool={tool}
+      category={category}
+      onExample={(i) => {
+        setAnnualIncome('48000000');
+        setMonthlyMortgage('1100000');
+        setMonthlyOtherInterest(i === 0 ? '100000' : '140000');
+        setRatio('30');
+        setResult(null);
+        setError(null);
+        setWarning(null);
+      }}
+    >
+      <div className="premium-card p-6 mb-4" onChange={() => { setResult(null); setError(null); setWarning(null); }}>
         <h2 className="text-lg font-semibold text-slate-900 mb-4">계산 정보 입력</h2>
 
         <div className="mb-4">
-          <label className="block text-sm text-slate-600 mb-2">연소득 (원) <span className="text-red-500">*</span></label>
-          <input
+          <label htmlFor="dti-income" className="block text-sm text-slate-600 mb-2">연소득 (원) <span className="text-red-500">*</span></label>
+          <input id="dti-income"
             type="text"
             inputMode="numeric"
             value={annualIncome ? parseInt(annualIncome).toLocaleString('ko-KR') : ''}
@@ -106,8 +118,8 @@ export default function DtiPage() {
         </div>
 
         <div className="mb-4">
-          <label className="block text-sm text-slate-600 mb-2">주택담보대출 월 원리금 상환액 (원) <span className="text-red-500">*</span></label>
-          <input
+          <label htmlFor="dti-mortgage" className="block text-sm text-slate-600 mb-2">주택담보대출 월 원리금 상환액 (원) <span className="text-red-500">*</span></label>
+          <input id="dti-mortgage"
             type="text"
             inputMode="numeric"
             value={monthlyMortgage ? parseInt(monthlyMortgage).toLocaleString('ko-KR') : ''}
@@ -123,8 +135,8 @@ export default function DtiPage() {
         </div>
 
         <div className="mb-4">
-          <label className="block text-sm text-slate-600 mb-2">기타 대출 월 이자 상환액 (원, 없으면 0)</label>
-          <input
+          <label htmlFor="dti-interest" className="block text-sm text-slate-600 mb-2">기타 대출 월 이자 상환액 (원, 없으면 0)</label>
+          <input id="dti-interest"
             type="text"
             inputMode="numeric"
             value={monthlyOtherInterest ? parseInt(monthlyOtherInterest).toLocaleString('ko-KR') : ''}
@@ -147,9 +159,10 @@ export default function DtiPage() {
           <p className="mt-2 text-xs text-slate-600">지역과 대출 조건에 따라 달라지는 비율입니다. 계산 결과는 승인 여부를 뜻하지 않습니다.</p>
         </div>
 
-        {error && <p className="text-red-500 text-sm mb-3">{error}</p>}
-        {warning && <p className="text-orange-500 text-sm mb-3">{warning}</p>}
+        {error && <p role="alert" className="text-red-700 text-sm mb-3">{error}</p>}
+        {warning && <p role="status" className="text-amber-800 text-sm mb-3">{warning}</p>}
         <button
+          data-calculate
           onClick={handleCalculate}
           className="w-full py-3 rounded-lg font-semibold text-white transition-opacity hover:opacity-90"
           style={{ backgroundColor: category.color }}

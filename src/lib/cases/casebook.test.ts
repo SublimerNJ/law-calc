@@ -4,7 +4,7 @@ import { casebook } from './casebook';
 import { existsSync } from 'node:fs';
 
 it('공개 판례마다 고유 주소와 원문 링크, 실제 연결 도구를 제공한다', () => {
-  expect(casebook.length).toBeGreaterThanOrEqual(12);
+  expect(casebook.length).toBeGreaterThanOrEqual(50);
   expect(new Set(casebook.map((item) => item.docket)).size).toBe(casebook.length);
   expect(new Set(casebook.map((item) => item.slug)).size).toBe(casebook.length);
   for (const note of casebook) {

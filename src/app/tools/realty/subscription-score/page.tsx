@@ -77,13 +77,22 @@ export default function SubscriptionScorePage() {
   };
 
   return (
-    <CalculatorLayout tool={tool} category={category}>
-      <div className="premium-card p-6 mb-4">
+    <CalculatorLayout
+      tool={tool}
+      category={category}
+      onExample={(i) => {
+        setHomelessIdx(6);
+        setDependentIdx(i === 0 ? 2 : 1);
+        setSavingsIdx(9);
+        setResult(null);
+      }}
+    >
+      <div className="premium-card p-6 mb-4" onChange={() => setResult(null)}>
         <h2 className="text-lg font-semibold text-slate-900 mb-4">청약가점 정보 입력</h2>
 
         <div className="mb-4">
-          <label className="block text-sm text-slate-600 mb-2">무주택기간 (최대 32점) <span className="text-red-500">*</span></label>
-          <select
+          <label htmlFor="subscription-score-homeless" className="block text-sm text-slate-600 mb-2">무주택기간 (최대 32점) <span className="text-red-500">*</span></label>
+          <select id="subscription-score-homeless"
             value={homelessIdx}
             onChange={e => setHomelessIdx(Number(e.target.value))}
             className="w-full bg-white border border-slate-200 rounded-lg px-4 py-3 text-slate-900 focus:border-teal-700 focus:outline-none glassmorphism glass-panel"
@@ -95,8 +104,8 @@ export default function SubscriptionScorePage() {
         </div>
 
         <div className="mb-4">
-          <label className="block text-sm text-slate-600 mb-2">부양가족수 (최대 35점) <span className="text-red-500">*</span></label>
-          <select
+          <label htmlFor="subscription-score-dependent" className="block text-sm text-slate-600 mb-2">부양가족수 (최대 35점) <span className="text-red-500">*</span></label>
+          <select id="subscription-score-dependent"
             value={dependentIdx}
             onChange={e => setDependentIdx(Number(e.target.value))}
             className="w-full bg-white border border-slate-200 rounded-lg px-4 py-3 text-slate-900 focus:border-teal-700 focus:outline-none glassmorphism glass-panel"
@@ -108,8 +117,8 @@ export default function SubscriptionScorePage() {
         </div>
 
         <div className="mb-6">
-          <label className="block text-sm text-slate-600 mb-2">청약통장 가입기간 (최대 17점) <span className="text-red-500">*</span></label>
-          <select
+          <label htmlFor="subscription-score-savings" className="block text-sm text-slate-600 mb-2">청약통장 가입기간 (최대 17점) <span className="text-red-500">*</span></label>
+          <select id="subscription-score-savings"
             value={savingsIdx}
             onChange={e => setSavingsIdx(Number(e.target.value))}
             className="w-full bg-white border border-slate-200 rounded-lg px-4 py-3 text-slate-900 focus:border-teal-700 focus:outline-none glassmorphism glass-panel"
@@ -121,6 +130,7 @@ export default function SubscriptionScorePage() {
         </div>
 
         <button
+          data-calculate
           onClick={handleCalculate}
           className="w-full py-3 rounded-lg font-semibold text-white transition-opacity hover:opacity-90"
           style={{ backgroundColor: category.color }}

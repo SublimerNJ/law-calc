@@ -95,7 +95,21 @@ ${formatDateKR(sendDate)}
   };
 
   return (
-    <CalculatorLayout tool={tool} category={category}>
+    <CalculatorLayout tool={tool} category={category} onExample={(i) => {
+      setSenderName('김발신');
+      setSenderAddress('가상시 예시로 10, 101호');
+      setReceiverName('이수신');
+      setReceiverAddress('가상시 예시길 20, 202호');
+      setSendDate(i === 0 ? '2026-11-16' : '2026-12-01');
+      setTitle(i === 0 ? '임대차보증금 잔액 반환 요청' : '물품대금 정산 내역 회신 요청');
+      setBody(i === 0
+        ? '2024년 11월 1일 체결한 임대차계약이 끝나 2026년 10월 31일 주택을 인도했습니다. 보증금 2,000만 원 중 11월 2일 1,500만 원을 돌려받았습니다.\n\n남은 500만 원을 2026년 11월 30일까지 지급해 주시기 바랍니다. 공제할 내역이 있다면 근거 자료와 함께 위 발신인 주소로 서면 회신해 주십시오.'
+        : '2026년 11월 15일 납품한 물품의 정산 내역을 요청합니다.\n\n이 문서를 받으신 뒤 7일 이내에 납품서와 대금 지급 내역을 대조하여 위 발신인 주소로 답변해 주시기 바랍니다.');
+      setPreview(false);
+      setCopied(false);
+      setError(null);
+      setWarning(null);
+    }}>
       <div className="premium-card p-6 mb-4">
         <div className="space-y-4" onChange={() => { setPreview(false); setCopied(false); setError(null); setWarning(null); }}>
           <div className="grid sm:grid-cols-2 gap-4">
@@ -187,6 +201,7 @@ ${formatDateKR(sendDate)}
         {error && <p className="text-red-500 text-sm mt-3 mb-0">{error}</p>}
         {warning && <p className="text-orange-500 text-sm mt-3 mb-0">{warning}</p>}
         <button
+          data-calculate
           onClick={handlePreview}
           className="w-full mt-6 py-3 rounded-lg font-semibold text-slate-900"
           style={{ backgroundColor: category.color }}

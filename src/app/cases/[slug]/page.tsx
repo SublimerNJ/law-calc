@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { casebook, collections } from '@/lib/cases/casebook';
+import { plans } from '@/lib/plans';
 import { TOOLS } from '@/lib/tools-data';
 import { guides } from '@/lib/guides';
 import CaseLab from '@/components/cases/CaseLab';
@@ -42,6 +43,10 @@ export default async function NotePage(props: Props) {
   const note = await getNote(props);
   const group = collections.find((g) => g.notes.includes(note))!;
   const tool = TOOLS.find((t) => t.id === note.toolId)!;
+  const plan = plans.find((p) => p.tools.includes(note.toolId));
+  const position = group.notes.indexOf(note);
+  const next = [...group.notes.slice(position + 1), ...group.notes.slice(0, position)];
+  const related = next.sort((a, b) => Number(b.toolId === tool.id) - Number(a.toolId === tool.id)).slice(0, 2);
   const guide = guides.find((item) => item.id === note.guideId);
   const data = {
     '@context': 'https://schema.org',
@@ -123,14 +128,14 @@ export default async function NotePage(props: Props) {
             <p>{note.caution}</p>
           </div>
           <CaseLab slug={note.slug} />
-          {tool.id === 'inheritance-order' && (
+          {note.docket === '2020그42' && (
             <p className="mb-4 text-sm leading-6">
               아래 판별기는 상속포기 전의 일반 순위만 확인합니다. 자녀 전원이 포기한 경우에는 위 예금 비교와
               결정문을 참고하세요.
             </p>
           )}
           <Link className="solid-link print:hidden" href={tool.route}>
-            {tool.name} 열기 →
+            {note.lab.input} 관련 계산 →
           </Link>
           <section id="records" className="mt-10">
             <Checklist title="확인할 자료" items={note.evidence} />
@@ -167,21 +172,24 @@ export default async function NotePage(props: Props) {
                 <span>관련 도구</span>
                 {tool.name} →
               </Link>
+              {plan && (
+                <Link href={'/plan/' + plan.id}>
+                  <span>상황별 계산</span>
+                  {plan.name} →
+                </Link>
+              )}
               {guide && (
                 <Link href={'/guides/' + guide.id}>
                   <span>가이드</span>
                   {guide.title}
                 </Link>
               )}
-              {group.notes
-                .filter((n) => n !== note)
-                .slice(0, 2)
-                .map((n) => (
-                  <Link key={n.slug} href={'/cases/' + n.slug}>
-                    <span>{n.docket}</span>
-                    {n.title}
-                  </Link>
-                ))}
+              {related.map((n) => (
+                <Link key={n.slug} href={'/cases/' + n.slug}>
+                  <span>{n.docket}</span>
+                  {n.title}
+                </Link>
+              ))}
             </div>
           </div>
         </aside>

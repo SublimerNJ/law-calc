@@ -27,7 +27,13 @@ export default function FamilyCourtPage() {
   const needsAmount = kind === 'damages' || kind === 'division' || kind === 'inheritance';
 
   return (
-    <CalculatorLayout tool={tool} category={category}>
+    <CalculatorLayout tool={tool} category={category} onExample={(i) => {
+      setKind(i ? 'division' : 'divorce');
+      setAmount(i ? '20000000' : '');
+      setParties('2');
+      setResult(null);
+      setError('');
+    }}>
       <form className="premium-card p-6 mb-4 space-y-5 text-sm text-slate-700"
         onChange={() => { setResult(null); setError(''); }}
         onSubmit={event => {
@@ -63,7 +69,7 @@ export default function FamilyCourtPage() {
         </label>
         <p>자녀나 부양권리자 1명에 대한 청구를 가정합니다. 청구를 여러 개 병합할 때는 아래 기준을 확인하세요.</p>
         {error && <p role="alert" className="text-red-700">{error}</p>}
-        <button className="w-full py-3 rounded-lg font-semibold text-white bg-teal-800">계산하기</button>
+        <button data-calculate className="w-full py-3 rounded-lg font-semibold text-white bg-teal-800">계산하기</button>
       </form>
       {result && (
         <div aria-live="polite" className="premium-card p-6 space-y-3">

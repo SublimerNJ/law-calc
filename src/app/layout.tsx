@@ -7,6 +7,7 @@ import Footer from '@/components/layout/Footer';
 import GoogleAnalytics from '@/components/analytics/GoogleAnalytics';
 import './globals.css';
 import './reading.css';
+import './plan.css';
 
 const serif = Noto_Serif_KR({weight:'700', variable:'--font-serif-kr', subsets:['latin'],display:'swap'});
 

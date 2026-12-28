@@ -87,7 +87,15 @@ export default function AlimonyPage() {
   };
 
   return (
-    <CalculatorLayout tool={tool} category={category}>
+    <CalculatorLayout tool={tool} category={category} onExample={(i) => {
+      setYears(i ? '5' : '8');
+      setFaults(i ? ['economic', 'violence'] : ['affair']);
+      setAsset('mid');
+      setHasChildren(!i);
+      setChecklist(null);
+      setError('');
+      setWarning('');
+    }}>
       <div className="premium-card p-6 mb-4">
         <h2 className="text-lg font-semibold text-slate-900 mb-2">사안 점검 조건</h2>
         <p className="text-sm text-slate-600 leading-relaxed mb-4">
@@ -168,7 +176,7 @@ export default function AlimonyPage() {
         {error && <p className="text-red-500 text-sm mb-3">{error}</p>}
         {warning && <p className="text-orange-500 text-sm mb-3">{warning}</p>}
 
-        <button
+        <button data-calculate
           type="button"
           onClick={handleReview}
           className="w-full py-3 rounded-lg font-semibold text-white transition-opacity hover:opacity-90 cursor-pointer focus:outline-none focus:ring-2 focus:ring-brand-primary focus:ring-offset-2 min-h-[44px] min-w-[44px]"

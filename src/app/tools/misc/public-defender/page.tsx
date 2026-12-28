@@ -22,7 +22,10 @@ export default function PublicDefenderPage() {
   const [ground, setGround] = useState('');
   const field = 'block w-full mt-2 rounded-lg border border-slate-300 p-3 text-base';
   return (
-    <CalculatorLayout tool={tool} category={category}>
+    <CalculatorLayout tool={tool} category={category} onExample={(i) => {
+      setQuestion(i === 0 ? 'mandatory' : 'request');
+      setGround(i === 0 ? '3' : '');
+    }}>
       <div className="space-y-5 text-sm text-slate-800">
         <label className="block">
           기소 후 재판 중인 피고인에게 해당하는 상황
@@ -45,7 +48,8 @@ export default function PublicDefenderPage() {
         )}
         <div aria-live="polite" className="rounded-xl bg-slate-50 p-4 leading-relaxed">
           {!question && <p>선택하면 확인할 조항과 재판부에 문의할 내용을 보여 드립니다.</p>}
-          {question === 'mandatory' && (!ground || ground === 'other'
+          {question === 'mandatory' && !ground && <p>직권 선정 사유를 선택해 주세요.</p>}
+          {question === 'mandatory' && ground && (ground === 'other'
             ? <p>제1항에 해당하는 사유가 없다면 제2항의 청구나 제3항의 권리보호 사유도 확인하세요.</p>
             : <p><strong>형사소송법 제33조 제1항 제{ground}호</strong><br />{grounds[Number(ground) - 1]}에 해당하고 변호인이 없으면 법원이 직권으로 선정해야 합니다. 담당 재판부에 선정 여부와 연락 방법을 확인하세요.</p>)}
           {question === 'request' && <p><strong>형사소송법 제33조 제2항</strong><br />빈곤 등으로 변호인을 선임할 수 없는 피고인이 청구하면 법원이 변호인을 선정해야 합니다. 사건번호를 준비하고 재판부에 청구서와 소명 자료를 문의하세요.</p>}

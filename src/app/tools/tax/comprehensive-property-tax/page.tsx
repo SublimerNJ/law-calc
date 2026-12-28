@@ -128,13 +128,25 @@ export default function ComprehensivePropertyTaxPage() {
   };
 
   return (
-    <CalculatorLayout tool={tool} category={category}>
-      <div className="premium-card p-6 mb-4">
+    <CalculatorLayout
+      tool={tool}
+      category={category}
+      onExample={(i) => {
+        setAssessedValue('1200000000');
+        setHouseCount('1');
+        setSingleHousehold(i === 0);
+        setAge('');
+        setResult(null);
+        setError(null);
+        setWarning(null);
+      }}
+    >
+      <div className="premium-card p-6 mb-4" onChange={() => { setResult(null); setError(null); setWarning(null); }}>
         <h2 className="text-lg font-semibold text-slate-900 mb-4">계산 정보 입력</h2>
 
         <div className="mb-4">
-          <label className="block text-sm text-slate-600 mb-2">주택 공시가격 합산 (원) *</label>
-          <input
+          <label htmlFor="comprehensive-property-tax-value" className="block text-sm text-slate-600 mb-2">주택 공시가격 합산 (원) *</label>
+          <input id="comprehensive-property-tax-value"
             type="text"
             inputMode="numeric"
             value={assessedValue ? parseInt(assessedValue).toLocaleString('ko-KR') : ''}
@@ -158,7 +170,8 @@ export default function ComprehensivePropertyTaxPage() {
             ].map(opt => (
               <button
                 key={opt.value}
-                onClick={() => { setHouseCount(opt.value); setSingleHousehold(false); }}
+                aria-pressed={houseCount === opt.value}
+                onClick={() => { setHouseCount(opt.value); setSingleHousehold(false); setResult(null); setError(null); setWarning(null); }}
                 className={`px-4 py-2 rounded-lg text-sm border transition-colors ${
                   houseCount === opt.value
                     ? 'border-[#10b981] bg-[#10b981]/10 text-slate-900'
@@ -186,8 +199,8 @@ export default function ComprehensivePropertyTaxPage() {
 
         {singleHousehold && (
           <div className="mb-4">
-            <label className="block text-sm text-slate-600 mb-2">연령 (세) - 고령자공제용 (1세대1주택 거주용만 적용)</label>
-            <input
+            <label htmlFor="comprehensive-property-tax-age" className="block text-sm text-slate-600 mb-2">1세대 1주택자 연령 (만 나이, 고령자공제용)</label>
+            <input id="comprehensive-property-tax-age"
               type="text"
               inputMode="numeric"
               value={age}
@@ -200,14 +213,14 @@ export default function ComprehensivePropertyTaxPage() {
 
         <div className="mb-6 p-3 rounded-lg bg-white border border-slate-200 glassmorphism glass-panel">
           <p className="text-xs text-gray-500">
-            * 장기보유공제는 보유기간에 따라 별도 적용됩니다 (5~15년: 20~50%).
-            정확한 공제액은 관할 세무서에 문의하세요.
+            1세대 1주택자의 장기보유공제는 이 계산에서 제외했습니다. 공제율은 5년 이상 20%, 10년 이상 40%, 15년 이상 50%입니다.
           </p>
         </div>
 
-        {error && <p className="text-red-500 text-sm mb-3">{error}</p>}
-        {warning && <p className="text-orange-500 text-sm mb-3">{warning}</p>}
+        {error && <p role="alert" className="text-red-700 text-sm mb-3">{error}</p>}
+        {warning && <p role="status" className="text-amber-800 text-sm mb-3">{warning}</p>}
         <button
+          data-calculate
           onClick={handleCalculate}
           className="w-full py-3 rounded-lg font-semibold text-white transition-opacity hover:opacity-90"
           style={{ backgroundColor: category.color }}
@@ -225,7 +238,7 @@ export default function ComprehensivePropertyTaxPage() {
             <div className="p-4 rounded-lg bg-[#10b981]/10 border border-[#10b981]/30 mb-4">
               <p className="text-[#10b981] font-semibold">비과세</p>
               <p className="text-sm text-slate-600 mt-1">
-                공시가격 합산이 공제금액({formatNumber(result.deduction)}원) 이하로 종합부동산세가 부과되지 않습니다.
+                공시가격 합산이 공제금액({formatNumber(result.deduction)}원) 이하라 과세표준이 0원입니다. 이 계산에서는 주택분 종합부동산세가 부과되지 않습니다.
               </p>
             </div>
           ) : (
@@ -278,7 +291,7 @@ export default function ComprehensivePropertyTaxPage() {
             <p className="text-xs font-semibold text-slate-600 mb-1">계산식</p>
             <pre className="text-xs font-mono text-slate-600 bg-white rounded p-2 mb-3 whitespace-pre-wrap glassmorphism glass-panel">
 {`(공시가격 - 공제액) × 60% = 과세표준
-과세표준 × 세율 = 산출세액
+과세표준 구간별 세액의 합계 = 산출세액
 산출세액 - 고령자공제 = 종합부동산세
 종합부동산세 × 20% = 농어촌특별세`}
             </pre>

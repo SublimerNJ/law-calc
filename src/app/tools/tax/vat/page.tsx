@@ -101,8 +101,20 @@ export default function VatPage() {
   const formatInput = (v: string) => v ? parseInt(v).toLocaleString('ko-KR') : '';
 
   return (
-    <CalculatorLayout tool={tool} category={category}>
-      <div className="premium-card p-6 mb-4">
+    <CalculatorLayout
+      tool={tool}
+      category={category}
+      onExample={(i) => {
+        setMode(i === 0 ? 'total' : 'supply');
+        setTotalPrice(i === 0 ? '110000' : '');
+        setSalesAmount(i === 1 ? '5000000' : '');
+        setPurchaseAmount(i === 1 ? '2000000' : '');
+        setResult(null);
+        setError(null);
+        setWarning(null);
+      }}
+    >
+      <div className="premium-card p-6 mb-4" onChange={() => { setResult(null); setError(null); setWarning(null); }}>
         <h2 className="text-lg font-semibold text-slate-900 mb-4">계산 정보 입력</h2>
 
         <div className="mb-4">
@@ -113,7 +125,7 @@ export default function VatPage() {
                 type="radio"
                 name="mode"
                 checked={mode === 'supply'}
-                onChange={() => { setMode('supply'); setResult(null); setError(null); setWarning(null); }}
+                onChange={() => setMode('supply')}
                 className="accent-[#10b981]"
               />
               <span className="text-slate-900 text-sm">공급가액으로 계산</span>
@@ -123,7 +135,7 @@ export default function VatPage() {
                 type="radio"
                 name="mode"
                 checked={mode === 'total'}
-                onChange={() => { setMode('total'); setResult(null); setError(null); setWarning(null); }}
+                onChange={() => setMode('total')}
                 className="accent-[#10b981]"
               />
               <span className="text-slate-900 text-sm">공급대가(VAT 포함)로 계산</span>
@@ -134,8 +146,8 @@ export default function VatPage() {
         {mode === 'supply' ? (
           <>
             <div className="mb-4">
-              <label className="block text-sm text-slate-600 mb-2">매출 공급가액 (원) *</label>
-              <input
+              <label htmlFor="vat-sales" className="block text-sm text-slate-600 mb-2">매출 공급가액 (원) *</label>
+              <input id="vat-sales"
                 type="text"
                 inputMode="numeric"
                 value={formatInput(salesAmount)}
@@ -145,8 +157,8 @@ export default function VatPage() {
               />
             </div>
             <div className="mb-6">
-              <label className="block text-sm text-slate-600 mb-2">매입 공급가액 (원)</label>
-              <input
+              <label htmlFor="vat-purchases" className="block text-sm text-slate-600 mb-2">매입 공급가액 (원)</label>
+              <input id="vat-purchases"
                 type="text"
                 inputMode="numeric"
                 value={formatInput(purchaseAmount)}
@@ -158,8 +170,8 @@ export default function VatPage() {
           </>
         ) : (
           <div className="mb-6">
-            <label className="block text-sm text-slate-600 mb-2">공급대가 (VAT 포함 금액, 원) *</label>
-            <input
+            <label htmlFor="vat-total" className="block text-sm text-slate-600 mb-2">공급대가 (VAT 포함 금액, 원) *</label>
+            <input id="vat-total"
               type="text"
               inputMode="numeric"
               value={formatInput(totalPrice)}
@@ -170,10 +182,11 @@ export default function VatPage() {
           </div>
         )}
 
-        {error && <p className="text-red-500 text-sm mb-3">{error}</p>}
-        {warning && <p className="text-orange-500 text-sm mb-3">{warning}</p>}
+        {error && <p role="alert" className="text-red-700 text-sm mb-3">{error}</p>}
+        {warning && <p role="status" className="text-amber-800 text-sm mb-3">{warning}</p>}
 
         <button
+          data-calculate
           onClick={handleCalculate}
           className="w-full py-3 rounded-lg font-semibold text-white transition-opacity hover:opacity-90"
           style={{ backgroundColor: category.color }}

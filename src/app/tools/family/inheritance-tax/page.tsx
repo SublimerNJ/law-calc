@@ -60,7 +60,15 @@ export default function InheritanceTaxPage() {
   };
 
   return (
-    <CalculatorLayout tool={tool} category={category}>
+    <CalculatorLayout tool={tool} category={category} onExample={(i) => {
+      setGrossEstate('1110000000');
+      setHasSpouse(Boolean(i));
+      setFuneralExpenses('18000000');
+      setDebts('0');
+      setResult(null);
+      setError('');
+      setWarning('');
+    }}>
       <div className="premium-card p-6 mb-4" onChange={() => { setResult(null); setError(''); setWarning(''); }}>
         <h2 className="text-lg font-semibold text-slate-900 mb-4">거주자 상속세 계산</h2>
 
@@ -122,7 +130,7 @@ export default function InheritanceTaxPage() {
         {error && <p role="alert" className="text-red-700 text-sm mb-3">{error}</p>}
         {warning && <p className="text-orange-500 text-sm mb-3">{warning}</p>}
 
-        <button
+        <button data-calculate
           onClick={handleCalculate}
           className="w-full py-3 rounded-lg font-semibold text-white transition-opacity hover:opacity-90"
           style={{ backgroundColor: category.color }}

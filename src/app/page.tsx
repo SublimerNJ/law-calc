@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import HeroSection from '@/components/sections/HeroSection';
-import { collections } from '@/lib/cases/casebook';
+import PlanLinks from '@/components/cases/PlanLinks';
+import { casebook, collections } from '@/lib/cases/casebook';
 import { guides } from '@/lib/guides';
 import { CATEGORIES, TOOLS, getToolsByCategory } from '@/lib/tools-data';
 
@@ -42,8 +43,15 @@ export default function Home() {
       <div className="wrap">
         <section className="home-block">
           <div className="section-bar">
+            <h2><Link href="/plan">상황별로 계산하기</Link></h2>
+            <Link href="/plan/timeline">법률 대응 일정표 →</Link>
+          </div>
+          <PlanLinks />
+        </section>
+        <section className="home-block">
+          <div className="section-bar">
             <h2>판결로 보는 계산의 차이</h2>
-            <Link href="/cases">판례 전체 →</Link>
+            <Link href="/cases">판례 {casebook.length}건 →</Link>
           </div>
           <div className="feature-strip">
             {collections.map((group, i) => {

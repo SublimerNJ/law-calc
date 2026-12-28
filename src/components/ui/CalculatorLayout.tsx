@@ -1,3 +1,6 @@
+'use client';
+import { useRef, useState } from 'react';
+import { plans } from '@/lib/plans';
 import Checklist from '@/components/cases/Checklist';
 import CaseLinks from '@/components/cases/CaseLinks';
 import Actions from '@/components/cases/Actions';
@@ -16,6 +19,7 @@ interface CalculatorLayoutProps {
   tool: Tool;
   category: Category;
   children: React.ReactNode;
+  onExample: (index: 0 | 1) => void;
 }
 
 const BASE_URL = process.env.NEXT_PUBLIC_BASE_URL ?? 'https://law-calc.kr';
@@ -25,8 +29,12 @@ const relatedLabels: Record<string, string> = {
   'medical-malpractice': '의료사고 재산상 손해',
 };
 
-export default function CalculatorLayout({ tool, category, children }: CalculatorLayoutProps) {
+export default function CalculatorLayout({ tool, category, children, onExample }: CalculatorLayoutProps) {
+  const panel = useRef<HTMLDivElement>(null);
+  const [loaded, setLoaded] = useState('');
+  const plan = plans.find(p => p.tools.includes(tool.id));
   const quality = TOOL_QUALITY[tool.id];
+  const isAuto = ['statute-of-limitations', 'public-defender', 'legal-aid'].includes(tool.id);
   const isChecklist = tool.id === 'defamation' || tool.id === 'alimony' || tool.id === 'bail';
   const reviewedAt = quality?.reviewedAt || tool.updatedAt || '2026-08-19';
   const qualityExamples = quality ? getDistinctQualityExamples(tool, quality) : [];
@@ -133,10 +141,14 @@ export default function CalculatorLayout({ tool, category, children }: Calculato
 
         <div className="grid lg:grid-cols-[minmax(0,1fr)_310px] gap-8">
           <div className="min-w-0 space-y-6">
-            <div className="calc-panel">
+            <div ref={panel} tabIndex={-1} onChangeCapture={() => setLoaded('')} onClickCapture={event => {
+              if ((event.target as HTMLElement).closest('button')) setLoaded('');
+            }} className="calc-panel scroll-mt-24 focus:outline-none">
+              {loaded && <div role="status" className="mb-3 rounded-lg bg-teal-50 px-4 py-3 text-sm text-teal-900 print:hidden">{loaded} 예시를 입력했습니다. {isAuto ? '아래에서 결과를 확인하세요.' : '조건을 확인하고 ' + (isChecklist ? '점검' : tool.id === 'certified-letter' ? '미리보기' : '계산') + ' 버튼을 누르세요.'}</div>}
               {children}
             </div>
 
+            {plan && <nav className="print:hidden"><Link href={'/plan/'+plan.id} className="rail-compare">{plan.topic} 종합 계산 →</Link></nav>}
             <CaseLinks toolId={tool.id}/>
             {focusedGuide && (
               <article className="rounded-2xl border border-stone-200 bg-white p-6 sm:p-8 shadow-[var(--shadow-card)] prose prose-zinc max-w-none">
@@ -168,11 +180,19 @@ export default function CalculatorLayout({ tool, category, children }: Calculato
                     {isChecklist ? '검토 예시' : '계산 예시'}
                   </h3>
                   <div className="grid gap-4 sm:grid-cols-2">
-                    {qualityExamples.map((example) => (
+                    {qualityExamples.map((example, index) => (
                       <article key={example.title} className="rounded-xl border border-stone-100 bg-stone-50 p-4">
                         <h4 className="text-sm font-semibold text-zinc-900 mb-2">{example.title}</h4>
                         <p className="text-sm text-zinc-600 leading-relaxed mb-2">{example.setup}</p>
                         <p className="text-sm text-zinc-800 leading-relaxed">{example.result}</p>
+                        <button className="mt-3 py-2 text-sm font-semibold text-teal-900 underline underline-offset-4 print:hidden" type="button"
+                          aria-label={example.title + ' 예시 넣기'}
+                          onClick={() => {
+                            onExample(index === 0 ? 0 : 1);
+                            setLoaded('‘' + example.title + '’');
+                            panel.current?.focus({ preventScroll: true });
+                            panel.current?.scrollIntoView({ block: 'start' });
+                          }}>이 조건으로 예시 넣기 ↑</button>
                       </article>
                     ))}
                   </div>

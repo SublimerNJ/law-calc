@@ -21,7 +21,11 @@ export default function LegalAidPage() {
   const difference = Number(income) - threshold;
 
   return (
-    <CalculatorLayout tool={tool} category={category}>
+    <CalculatorLayout tool={tool} category={category} onExample={(i) => {
+      setSize(i === 0 ? 2 : 3);
+      setIncome(i === 0 ? '5000000' : '7000000');
+      setSupport('litigation');
+    }}>
       <div className="space-y-5 text-sm text-slate-800">
         <label className="block">필요한 도움
           <select className={field} value={support} onChange={e => setSupport(e.target.value)}>
@@ -55,7 +59,7 @@ export default function LegalAidPage() {
         )}
         <a href="https://www.klac.or.kr/pil/faq-boards" className="block text-teal-800 underline">대한법률구조공단 안내 · 전화 상담 132</a>
       </div>
-      {(support === 'litigation' && income && /^\d+$/.test(income)) && <ActionInsight calculatorId="legal-aid" />}
+      {(support === 'litigation' && income && /^\d+$/.test(income) && Number.isSafeInteger(Number(income))) && <ActionInsight calculatorId="legal-aid" />}
     </CalculatorLayout>
   );
 }

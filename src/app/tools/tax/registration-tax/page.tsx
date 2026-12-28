@@ -146,7 +146,18 @@ export default function RegistrationTaxPage() {
   };
 
   return (
-    <CalculatorLayout tool={tool} category={category}>
+    <CalculatorLayout
+      tool={tool}
+      category={category}
+      onExample={(i) => {
+        setRegType(i === 0 ? 'real-estate-mortgage' : 'license');
+        setAmount(i === 0 ? '100000000' : '');
+        setLicenseGrade(i === 0 ? 1 : 5);
+        setLicenseRegion(i === 0 ? 'metro' : 'county');
+        setMetropolitanHeavy(false);
+        clearCalculation();
+      }}
+    >
       <div className="premium-card p-6 mb-4">
         <h2 className="text-lg font-semibold text-slate-900 mb-4">계산 정보 입력</h2>
         <p className="text-sm text-slate-600 mb-5">
@@ -255,6 +266,7 @@ export default function RegistrationTaxPage() {
         {warning && <p className="text-orange-600 text-sm mb-3">{warning}</p>}
         <button
           type="button"
+          data-calculate
           onClick={handleCalculate}
           className="w-full py-3 rounded-lg font-semibold text-white transition-opacity hover:opacity-90"
           style={{ backgroundColor: category.color }}

@@ -9,7 +9,7 @@ const tool = TOOLS.find(t => t.id === 'late-payment')!;
 const category = CATEGORIES.find(c => c.id === 'debt')!;
 
 function calculateLatePayment(principal: number, days: number, ratePercent: number): number {
-  return Math.floor(principal * (ratePercent / 100) * (days / 365));
+  return Math.floor(principal * ratePercent * days / 36_500);
 }
 
 function formatNumber(n: number): string {
@@ -45,7 +45,7 @@ export default function LatePaymentPage() {
     setWarning(null);
     const p = parseInt(principal, 10);
 
-    if (!principal || !p || p <= 0) {
+    if (!principal || !Number.isSafeInteger(p) || p <= 0) {
       setError('원금을 입력해주세요.');
       setResult(null);
       return;
@@ -80,8 +80,17 @@ export default function LatePaymentPage() {
   };
 
   return (
-    <CalculatorLayout tool={tool} category={category}>
-      <div className="premium-card p-6 mb-4">
+    <CalculatorLayout tool={tool} category={category} onExample={(i) => {
+      setPrincipal('3650000');
+      setStartDate(i === 0 ? '2026-04-01' : '2026-05-01');
+      setEndDate(i === 0 ? '2026-05-01' : '2026-05-11');
+      setIsCommercial(false);
+      setIsLawsuit(i === 1);
+      setResult(null);
+      setError(null);
+      setWarning(null);
+    }}>
+      <div className="premium-card p-6 mb-4" onChange={() => { setResult(null); setWarning(null); setError(null); }}>
         <h2 className="text-lg font-semibold text-slate-900 mb-4">계산 정보 입력</h2>
 
         <div className="mb-4">
@@ -154,6 +163,7 @@ export default function LatePaymentPage() {
         {warning && <p className="text-orange-500 text-sm mb-3">{warning}</p>}
 
         <button
+          data-calculate
           onClick={handleCalculate}
           className="w-full py-3 rounded-lg font-semibold text-white transition-opacity hover:opacity-90"
           style={{ backgroundColor: category.color }}
@@ -172,6 +182,13 @@ export default function LatePaymentPage() {
             </div>
           )}
 
+          <div className="mb-4 rounded-xl bg-teal-50 p-4">
+            <p className="text-sm text-teal-900">선택한 이율로 계산한 원금과 이자의 합계</p>
+            <p className="text-xl font-bold text-teal-900">
+              {formatNumber(result.principal + (isLawsuit ? result.lawsuitInterest : isCommercial ? result.commercialInterest : result.civilInterest))}원
+            </p>
+            <p className="mt-1 text-xs text-slate-700">아래 세 이율은 비교용입니다. 한 구간에는 선택한 이율 하나만 반영합니다.</p>
+          </div>
           <div className="grid grid-cols-1 gap-4 mb-4">
             <div>
               <p className="text-sm text-slate-600 mb-1">민사 법정이자 (연 5%) — 민법 제379조</p>

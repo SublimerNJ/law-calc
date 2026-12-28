@@ -26,11 +26,13 @@ export default function AccidentSettlementPage() {
   const [documentedDamage, setDocumentedDamage] = useState('');
   const [injuryGrade, setInjuryGrade] = useState('');
   const [disabilityGrade, setDisabilityGrade] = useState('0');
+  const [disabilityDamage, setDisabilityDamage] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [warning, setWarning] = useState<string | null>(null);
   const [result, setResult] = useState<AccidentInsuranceLimitResult | null>(null);
+  const verification = calculateAccidentSettlementVerificationExample();
+  const equalSplit = calculateAccidentInsuranceLimit({ ...verification.input, disabilityDamage: 100_000_000 });
 
-  const verificationExample = calculateAccidentSettlementVerificationExample();
   const injuryGradeOptions = Array.from({ length: 14 }, (_, index) => index + 1);
   const disabilityGradeOptions = Array.from({ length: 14 }, (_, index) => index + 1);
 
@@ -42,7 +44,7 @@ export default function AccidentSettlementPage() {
     const injury = Number(injuryGrade);
     const disability = Number(disabilityGrade);
 
-    if (!documentedDamage.trim() || damage <= 0) {
+    if (!documentedDamage.trim() || !Number.isSafeInteger(damage) || damage <= 0) {
       setError('확인된 인적 손해액을 입력해주세요.');
       setResult(null);
       return;
@@ -57,17 +59,22 @@ export default function AccidentSettlementPage() {
       setResult(null);
       return;
     }
+    const disabilityPart = disability === 0 ? 0 : parseMoney(disabilityDamage);
+    if (disability > 0 && (!disabilityDamage || !Number.isSafeInteger(disabilityPart) || disabilityPart > damage)) {
+      setError('총손해액 중 후유장애 손해를 0원 이상, 총손해액 이하로 입력하세요.');
+      setResult(null);
+      return;
+    }
     if (damage > 10_000_000_000) {
       setWarning('입력 손해액이 100억원을 초과합니다. 원본 자료와 입력값을 확인해주세요.');
     }
 
-    setResult(
-      calculateAccidentInsuranceLimit({
-        documentedDamage: damage,
-        injuryGrade: injury,
-        disabilityGrade: disability,
-      }),
-    );
+    setResult(calculateAccidentInsuranceLimit({
+      documentedDamage: damage,
+      disabilityDamage: disabilityPart,
+      injuryGrade: injury,
+      disabilityGrade: disability,
+    }));
   };
 
   const handleMoneyChange = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -75,17 +82,28 @@ export default function AccidentSettlementPage() {
   };
 
   return (
-    <CalculatorLayout tool={tool} category={category}>
-      <div className="premium-card p-6 mb-4">
+    <CalculatorLayout tool={tool} category={category} onExample={(i) => {
+      const sample = i === 0
+        ? { documentedDamage: 1_000_000, injuryGrade: 14, disabilityGrade: 0, disabilityDamage: 0 }
+        : verification.input;
+      setDocumentedDamage(String(sample.documentedDamage));
+      setInjuryGrade(String(sample.injuryGrade));
+      setDisabilityGrade(String(sample.disabilityGrade));
+      setDisabilityDamage(sample.disabilityGrade ? String(sample.disabilityDamage) : '');
+      setResult(null);
+      setError(null);
+      setWarning(null);
+    }}>
+      <div className="premium-card p-6 mb-4" onChange={() => { setResult(null); setWarning(null); setError(null); }}>
         <h2 className="text-lg font-semibold text-slate-900 mb-2">확인된 손해와 법정 한도 입력</h2>
         <p className="text-sm text-slate-600 leading-relaxed mb-4">
-          먼저 영수증·진료비 자료·소득자료로 확인한 인적 손해액을 합산하고, 진단서와 의료자료에서 상해급수와 후유장애급수를 확인하세요.
+          피해자 한 명의 부상 손해와 후유장애 손해를 더해 총액을 입력하세요. 후유장애급수를 선택하면 총액에서 후유장애가 차지하는 금액을 따로 입력할 수 있습니다.
           이 화면은 자동차손해배상 보장법 시행령 제3조의 대인배상Ⅰ 책임보험금 한도와 입력 손해액을 비교하며, 사건별 합의금을 예측하지 않습니다.
         </p>
 
         <div className="mb-4">
           <label className="block text-sm text-slate-600 mb-2" htmlFor="accident-documented-damage">
-            확인된 인적 손해액 (원) *
+            확인된 인적 손해 총액 (원) *
           </label>
           <input
             id="accident-documented-damage"
@@ -127,7 +145,10 @@ export default function AccidentSettlementPage() {
           <select
             id="accident-disability-grade"
             value={disabilityGrade}
-            onChange={(event) => setDisabilityGrade(event.target.value)}
+            onChange={(event) => {
+              setDisabilityGrade(event.target.value);
+              if (event.target.value === '0') setDisabilityDamage('');
+            }}
             className="w-full bg-white border border-slate-200 rounded-lg px-4 py-3 text-slate-900 focus:border-[#ef4444] focus:outline-none glassmorphism glass-panel"
           >
             <option value="0">없음 · 0원</option>
@@ -142,10 +163,31 @@ export default function AccidentSettlementPage() {
           </p>
         </div>
 
+        {disabilityGrade !== '0' && (
+          <div className="mb-5">
+            <label htmlFor="accident-disability-damage" className="mb-2 block text-sm text-slate-600">
+              총액에 포함된 후유장애 손해 (원) *
+            </label>
+            <input
+              id="accident-disability-damage"
+              type="text"
+              inputMode="numeric"
+              value={disabilityDamage ? formatNumber(parseMoney(disabilityDamage)) : ''}
+              onChange={(event) => setDisabilityDamage(event.target.value.replace(/[^0-9]/g, ''))}
+              placeholder="총액 중 후유장애에 해당하는 금액"
+              className="w-full rounded-lg border border-slate-200 bg-white px-4 py-3 text-base text-slate-900"
+            />
+            <p className="mt-1 text-xs leading-relaxed text-slate-600">
+              총액에서 이 금액을 뺀 나머지를 부상 손해로 봅니다. 아직 받을 수술이라도 부상을 직접 치료하기 위한 비용이라면 부상 항목에 넣으세요.
+            </p>
+          </div>
+        )}
+
         {error && <p className="text-red-500 text-sm mb-3">{error}</p>}
         {warning && <p className="text-orange-500 text-sm mb-3">{warning}</p>}
 
         <button
+          data-calculate
           type="button"
           onClick={handleCalculate}
           className="w-full py-3 rounded-lg font-semibold text-white transition-opacity hover:opacity-90"
@@ -155,45 +197,11 @@ export default function AccidentSettlementPage() {
         </button>
       </div>
 
-      <section className="premium-card p-6 mb-4">
-        <h2 className="text-lg font-semibold text-slate-900 mb-3">함수로 다시 계산한 합산 검산</h2>
-        <p className="text-sm text-slate-600 leading-relaxed mb-4">
-          아래 예시는 문장에 적어 둔 금액을 복사하지 않고, 입력 폼과 같은 순수 함수에 다시 넣어 렌더링합니다.
-          상해 1급과 후유장애 1급을 함께 확인한 경우에 대인배상Ⅰ 한도가 어떻게 합산되는지 보여 줍니다.
-        </p>
-        <div className="rounded-lg border border-slate-200 bg-slate-50 p-4 text-sm text-slate-700">
-          <p className="font-semibold text-slate-900 mb-3">
-            확인된 인적 손해액 {formatNumber(verificationExample.input.documentedDamage)}원 · 상해 {verificationExample.input.injuryGrade}급 · 후유장애 {verificationExample.input.disabilityGrade}급
-          </p>
-          <dl className="grid gap-3 sm:grid-cols-2">
-            <div>
-              <dt className="text-xs text-slate-500">별표 1 상해 한도</dt>
-              <dd className="font-medium">{formatNumber(verificationExample.result.injuryLimit)}원</dd>
-            </div>
-            <div>
-              <dt className="text-xs text-slate-500">별표 2 후유장애 한도</dt>
-              <dd className="font-medium">{formatNumber(verificationExample.result.disabilityLimit)}원</dd>
-            </div>
-            <div>
-              <dt className="text-xs text-slate-500">합산 책임보험금 한도</dt>
-              <dd className="font-medium">{formatNumber(verificationExample.result.totalLimit)}원</dd>
-            </div>
-            <div>
-              <dt className="text-xs text-slate-500">입력 손해액과 비교한 한도 내 참고액</dt>
-              <dd className="font-medium">{formatNumber(verificationExample.result.payableWithinLiabilityLimit)}원</dd>
-            </div>
-          </dl>
-          <p className="text-xs text-slate-500 mt-3">
-            초과분: {formatNumber(verificationExample.result.excessDamage)}원 · 실제 지급액이나 전체 합의금이 아닌 법정 한도 비교값입니다.
-          </p>
-        </div>
-      </section>
-
       {result !== null && (
         <section className="premium-card p-6" aria-live="polite">
           <h2 className="text-lg font-semibold text-slate-900 mb-2">계산 결과 · 한도 비교</h2>
           <p className="text-sm text-slate-600 leading-relaxed mb-4">
-            상해 한도와 후유장애 한도를 먼저 분리한 다음 합산하고, 확인된 손해액과 작은 금액을 한도 내 참고액으로 표시합니다.
+            부상 손해와 후유장애 손해에 각각 한도를 적용해 더했습니다. 한 항목에 남은 한도로 다른 항목의 초과분을 보충할 수 없습니다.
           </p>
 
           <div className="space-y-3 mb-4">
@@ -212,31 +220,37 @@ export default function AccidentSettlementPage() {
               <span className="text-slate-900">{formatNumber(result.disabilityLimit)}원</span>
             </div>
             <div className="flex justify-between gap-4 border-t border-slate-200 pt-3">
-              <span className="text-sm text-slate-600">책임보험금 합산 한도</span>
+              <span className="text-sm text-slate-600">두 한도의 합계 · 이론상 상한</span>
               <span className="text-slate-900 font-semibold">{formatNumber(result.totalLimit)}원</span>
             </div>
           </div>
 
           <div className="border-t border-slate-200 pt-4">
-            <p className="text-sm text-slate-600 mb-1">한도 내 참고액</p>
+            <p className="mb-1 text-sm text-slate-600">
+              부상 손해 {formatNumber(result.injuryDamage)}원 중 {formatNumber(result.injuryAmount)}원 반영
+            </p>
+            {result.disabilityGrade > 0 && (
+              <p className="mb-1 text-sm text-slate-600">
+                후유장애 손해 {formatNumber(result.disabilityDamage)}원 중 {formatNumber(result.disabilityAmount)}원 반영
+              </p>
+            )}
+            <p className="mt-4 mb-1 text-sm text-slate-600">항목별 한도 내 참고액 합계</p>
             <p className="text-3xl font-bold" style={{ color: category.color }}>
               {formatNumber(result.payableWithinLiabilityLimit)}원
             </p>
           </div>
 
           <div className="mt-4 pt-4 border-t border-slate-200">
-            <p className="text-sm text-slate-600 mb-1">입력 손해액 중 책임보험 한도 초과분</p>
+            <p className="text-sm text-slate-600 mb-1">각 항목의 한도를 초과한 손해 합계</p>
             <p className="text-xl font-semibold text-slate-900">{formatNumber(result.excessDamage)}원</p>
           </div>
 
           <div className="mt-4 pt-4 border-t border-slate-200">
             <p className="text-xs font-semibold text-slate-600 mb-2">계산식</p>
-            <pre className="text-xs font-mono text-slate-600 bg-white rounded p-2 whitespace-pre-wrap glassmorphism glass-panel">
-{`1단계: 별표 1 상해급별 한도 + 별표 2 후유장애급별 한도
-2단계: 두 한도금액의 합산 = 책임보험금 합산 한도
-3단계: min(확인된 인적 손해액, 합산 한도) = 한도 내 참고액
-초과분 = max(0, 확인된 인적 손해액 - 합산 한도)`}
-            </pre>
+            <p className="text-sm text-slate-700">
+              부상 손해와 별표 1 한도 중 작은 금액에 후유장애 손해와 별표 2 한도 중 작은 금액을 더합니다.
+              부상 손해가 자동차보험진료수가기준에 따른 진료비보다 적을 때 적용되는 시행령 제3조 제1항 제2호 단서는 별도 확인해야 합니다.
+            </p>
             <p className="text-xs text-gray-500 mt-3">
               시행령 제3조 제1항 제2호·제3호는 부상·후유장애의 책임보험금을 각 별표 한도와 실제 손해액의 관계로 정하고, 제2항 제2호는 부상 후 후유장애가 생긴 경우 두 금액을 합산하도록 합니다. 대인배상Ⅱ, 대물배상,
               자기신체사고, 형사합의, 과실비율 및 보험사의 실제 지급 판단은 포함하지 않습니다.
@@ -246,11 +260,22 @@ export default function AccidentSettlementPage() {
       )}
 
       <section className="premium-card p-6 mt-4">
+        <h2 className="mb-2 text-lg font-semibold text-slate-900">총액이 2억 원이어도 결과가 다른 이유</h2>
+        <p className="mb-2 text-sm leading-relaxed text-slate-700">
+          상해와 후유장애가 각각 1급이면 두 한도는 3,000만 원과 1억 5,000만 원입니다.
+          부상 손해가 4,000만 원이고 후유장애 손해가 1억 6,000만 원이면 두 한도에 모두 도달해 합계 {formatNumber(verification.result.payableWithinLiabilityLimit)}원입니다.
+          부상과 후유장애 손해가 1억 원씩이면 부상 3,000만 원과 후유장애 1억 원만 반영해 {formatNumber(equalSplit.payableWithinLiabilityLimit)}원입니다.
+        </p>
+        <a className="text-sm text-teal-800 underline" href="https://www.law.go.kr/LSW/precInfoP.do?precSeq=223807">
+          부상과 후유장애 구분에 관한 대법원 2020다230857 판결
+        </a>
+      </section>
+      <section className="premium-card p-6 mt-4">
         <h2 className="text-lg font-semibold text-slate-900 mb-4">입력 전 확인할 자료와 제외 범위</h2>
         <ul className="space-y-3 text-sm text-slate-600">
           <li>손해액은 진료비·영수증·소득자료 등으로 실제 발생과 금액을 확인한 인적 손해만 합산하고, 같은 비용을 여러 번 넣지 마세요.</li>
           <li>상해급수는 사고 경위로 추측하지 말고 진단서와 별표 1의 상해 내용을 대조해 입력하세요.</li>
-          <li>후유장애는 치료 후 증상이 고정되고 의료자료로 확인된 경우에만 별표 2의 급수를 입력하세요. 확인되지 않으면 없음으로 둡니다.</li>
+          <li>후유장애는 치료 후 증상이 고정되고 의료자료로 확인된 경우에만 별표 2의 급수를 입력하세요. 아직 확인되지 않았다면 부상 손해만 입력해 부상 한도만 비교하세요.</li>
           <li>입원·통원 일수만으로 위자료를 정액 산정하거나 일실수입·휴업손해·향후치료비를 자동 추정하지 않습니다.</li>
           <li>과실비율, 대인배상Ⅱ·대물배상, 형사합의 및 보험사의 실제 지급 판단은 사고자료·약관·별도 절차를 확인해야 합니다.</li>
         </ul>

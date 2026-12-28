@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { roundWon } from '@/lib/calc/round-won';
 import CalculatorLayout from '@/components/ui/CalculatorLayout';
 import { ActionInsight } from '@/components/ui/ActionInsight';
 import { TOOLS, CATEGORIES } from '@/lib/tools-data';
@@ -13,14 +14,14 @@ function formatNumber(n: number): string {
 }
 
 const WORK_HOUR_OPTIONS = [
-  { value: 40, label: '40시간 (주5일)', monthlyHours: 209 },
-  { value: 44, label: '44시간 (주6일)', monthlyHours: 226 },
+  { value: 209, label: '월 209시간 (주 40시간·유급 주휴 8시간)' },
+  { value: 226, label: '월 226시간 (별도 기준을 확인한 경우)' },
 ];
 
 export default function AnnualLeavePayPage() {
   const [unusedDays, setUnusedDays] = useState('');
   const [monthlyWage, setMonthlyWage] = useState('');
-  const [weeklyHours, setWeeklyHours] = useState(40);
+  const [monthlyBaseHours, setMonthlyBaseHours] = useState(209);
   const [result, setResult] = useState<{
     totalPay: number;
     dailyWage: number;
@@ -42,7 +43,7 @@ export default function AnnualLeavePayPage() {
       return;
     }
 
-    const days = parseInt(unusedDays, 10);
+    const days = Number(unusedDays);
     if (!unusedDays || isNaN(days) || days <= 0) {
       setError('미사용 연차일수를 입력해주세요.');
       setResult(null);
@@ -60,11 +61,15 @@ export default function AnnualLeavePayPage() {
       setWarning(newWarnings.join(' '));
     }
 
-    const option = WORK_HOUR_OPTIONS.find(o => o.value === weeklyHours)!;
-    const monthlyBaseHours = option.monthlyHours;
-    const hourlyWage = Math.floor(wage / monthlyBaseHours);
+    const hundredths = Math.round(days * 100);
+    if (!Number.isSafeInteger(wage * 8 * hundredths)) {
+      setError('입력 금액과 일수가 너무 큽니다. 원과 일 단위를 확인해 주세요.');
+      setResult(null);
+      return;
+    }
+    const hourlyWage = wage / monthlyBaseHours;
     const dailyWage = hourlyWage * 8;
-    const totalPay = dailyWage * days;
+    const totalPay = roundWon(wage * 8 * hundredths / (monthlyBaseHours * 100));
 
     setResult({ totalPay, dailyWage, hourlyWage, monthlyBaseHours, days });
   };
@@ -75,26 +80,33 @@ export default function AnnualLeavePayPage() {
   };
 
   const handleUnusedDaysChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setUnusedDays(e.target.value.replace(/[^0-9]/g, ''));
+    if (/^\d*(?:\.\d{0,2})?$/.test(e.target.value)) setUnusedDays(e.target.value);
   };
 
   return (
-    <CalculatorLayout tool={tool} category={category}>
-      <div className="premium-card p-6 mb-4">
+    <CalculatorLayout tool={tool} category={category} onExample={(i) => {
+      setUnusedDays(i === 0 ? '3' : '5');
+      setMonthlyWage(i === 0 ? '2508000' : '3000000');
+      setMonthlyBaseHours(209);
+      setResult(null);
+      setError(null);
+      setWarning(null);
+    }}>
+      <div className="premium-card p-6 mb-4" onChange={() => { setResult(null); setError(null); setWarning(null); }}>
         <h2 className="text-lg font-semibold text-slate-900 mb-4">계산 정보 입력</h2>
 
         <div className="mb-4">
           <label className="block text-sm text-slate-600 mb-2">미사용 연차일수 (일) <span className="text-red-500">*</span></label>
           <input
             type="text"
-            inputMode="numeric"
+            inputMode="decimal"
             value={unusedDays}
             onChange={handleUnusedDaysChange}
             placeholder="예: 5"
             className="w-full bg-white border border-slate-200 rounded-lg px-4 py-3 text-slate-900 focus:border-teal-700 focus:outline-none glassmorphism glass-panel"
           />
           <p className="text-xs text-gray-500 mt-1">
-            휴가대장에서 이미 사용하거나 정산한 날을 뺀 일수를 입력하세요. 정확히 1년 만에 계약이 끝나면 통상 15일이 추가되지 않습니다.
+            이미 사용하거나 정산한 날을 뺍니다. 반차가 남았다면 0.5일로 입력하세요. 정확히 1년 만에 계약이 끝나면 통상 15일이 추가되지 않습니다.
           </p>
         </div>
 
@@ -116,15 +128,15 @@ export default function AnnualLeavePayPage() {
         </div>
 
         <div className="mb-6">
-          <label className="block text-sm text-slate-600 mb-2">1주 소정근로시간</label>
-          <div className="flex gap-4">
+          <label className="block text-sm text-slate-600 mb-2">월 통상임금 산정 기준시간 (하루 8시간 가정)</label>
+          <div className="flex flex-col gap-3">
             {WORK_HOUR_OPTIONS.map(opt => (
               <label key={opt.value} className="flex items-center gap-2 cursor-pointer">
                 <input
                   type="radio"
-                  name="weeklyHours"
-                  checked={weeklyHours === opt.value}
-                  onChange={() => setWeeklyHours(opt.value)}
+                  name="monthlyHours"
+                  checked={monthlyBaseHours === opt.value}
+                  onChange={() => setMonthlyBaseHours(opt.value)}
                   className="accent-[#f59e0b]"
                 />
                 <span className="text-sm text-slate-600">{opt.label}</span>
@@ -137,6 +149,7 @@ export default function AnnualLeavePayPage() {
         {warning && <p className="text-orange-500 text-sm mb-3">{warning}</p>}
 
         <button
+          data-calculate
           onClick={handleCalculate}
           className="w-full py-3 rounded-lg font-semibold text-white transition-opacity hover:opacity-90"
           style={{ backgroundColor: category.color }}
@@ -189,9 +202,10 @@ export default function AnnualLeavePayPage() {
               {`시급 × 8시간 × 미사용일수 = 연차수당
 
 시급 = 월 통상임금 ÷ 월 기준시간
-     = ${formatNumber(parseInt(monthlyWage))}원 ÷ ${result.monthlyBaseHours}시간 = ${formatNumber(result.hourlyWage)}원/시간
-1일 통상임금 = ${formatNumber(result.hourlyWage)}원 × 8시간 = ${formatNumber(result.dailyWage)}원
-연차수당 합계 = ${formatNumber(result.dailyWage)}원 × ${result.days}일 = ${formatNumber(result.totalPay)}원`}
+     = ${formatNumber(parseInt(monthlyWage))}원 ÷ ${result.monthlyBaseHours}시간 ≈ ${formatNumber(result.hourlyWage)}원/시간
+1일 통상임금 ≈ ${formatNumber(result.dailyWage)}원
+합계 = 월 통상임금 × 8 × ${result.days} ÷ ${result.monthlyBaseHours}
+     ≈ ${formatNumber(result.totalPay)}원 (합계에서 원 단위 반올림)`}
             </pre>
           </div>
 
@@ -208,9 +222,9 @@ export default function AnnualLeavePayPage() {
         <h2 className="text-lg font-semibold text-slate-900 mb-4">연차수당 미지급 시</h2>
         <ol className="space-y-3">
           {[
-            { color: '#f59e0b', text: '사업주에게 서면 청구' },
-            { color: '#ef4444', text: '고용노동부 신고 (1350)' },
-            { color: '#10b981', text: '3년 이내 소급 청구 가능' },
+            { color: '#f59e0b', text: '휴가대장과 급여명세서로 미지급 일수와 금액을 확인합니다.' },
+            { color: '#ef4444', text: '고용노동부 1350에서 상담하거나 노동포털에서 임금체불 진정을 접수할 수 있습니다.' },
+            { color: '#10b981', text: '각 수당의 지급기일과 임금채권의 3년 소멸시효를 확인합니다.' },
           ].map((item, i) => (
             <li key={i} className="flex items-start gap-3">
               <span

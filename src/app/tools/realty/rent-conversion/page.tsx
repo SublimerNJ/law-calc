@@ -16,7 +16,7 @@ import {
 const tool = TOOLS.find(t => t.id === 'rent-conversion')!;
 const category = CATEGORIES.find(c => c.id === 'realty')!;
 const currentHousingLegalRate = calculateHousingLegalRate(CURRENT_BASE_RATE.value);
-const housingRateDescription = `법정 상한: 한국은행 기준금리 ${CURRENT_BASE_RATE.value.toFixed(2)}% (${CURRENT_BASE_RATE.effectiveDate} 적용) + ${HOUSING_RATE_ADDEND.toFixed(2)}%p와 연 ${HOUSING_ANNUAL_CAP}% 중 낮은 비율 = ${currentHousingLegalRate.toFixed(2)}%`;
+const housingRateDescription = `주택 월차임 전환 상한은 한국은행 기준금리 ${CURRENT_BASE_RATE.value.toFixed(2)}% (${CURRENT_BASE_RATE.effectiveDate} 적용) + ${HOUSING_RATE_ADDEND.toFixed(2)}%p와 연 ${HOUSING_ANNUAL_CAP}% 중 낮은 ${currentHousingLegalRate.toFixed(2)}%입니다.`;
 
 type Mode = 'jeonse-to-wolse' | 'wolse-to-jeonse';
 
@@ -47,7 +47,7 @@ export default function RentConversionPage() {
     setError(null);
     setWarning(null);
 
-    const rateVal = parseFloat(conversionRate);
+    const rateVal = Number(conversionRate);
     if (!conversionRate || isNaN(rateVal) || rateVal <= 0) {
       setError('전환율을 입력해주세요.');
       setResult(null);
@@ -74,7 +74,9 @@ export default function RentConversionPage() {
         return;
       }
 
-      if (jeonseVal > 1_000_000_000) {
+      if (rateVal > currentHousingLegalRate) {
+        setWarning('입력한 전환율이 현재 주택 월차임 전환 상한을 넘습니다. 아래는 입력 비율을 적용한 비교 금액입니다.');
+      } else if (jeonseVal > 1_000_000_000) {
         setWarning('전세금이 10억원을 초과합니다. 입력값을 확인해주세요.');
       }
 
@@ -100,8 +102,21 @@ export default function RentConversionPage() {
   };
 
   return (
-    <CalculatorLayout tool={tool} category={category}>
-      <div className="premium-card p-6 mb-4">
+    <CalculatorLayout
+      tool={tool}
+      category={category}
+      onExample={(i) => {
+        setMode(i === 0 ? 'jeonse-to-wolse' : 'wolse-to-jeonse');
+        setJeonse(i === 0 ? '200000000' : '');
+        setDeposit('80000000');
+        setWolse(i === 0 ? '' : '525000');
+        setConversionRate('5.25');
+        setResult(null);
+        setError(null);
+        setWarning(null);
+      }}
+    >
+      <div className="premium-card p-6 mb-4" onChange={() => { setResult(null); setError(null); setWarning(null); }}>
         <h2 className="text-lg font-semibold text-slate-900 mb-4">계산 정보 입력</h2>
 
         <div className="mb-4">
@@ -116,7 +131,7 @@ export default function RentConversionPage() {
                   type="radio"
                   name="mode"
                   checked={mode === opt.value}
-                  onChange={() => { setMode(opt.value); setResult(null); setError(null); setWarning(null); }}
+                  onChange={() => setMode(opt.value)}
                   className="accent-[#8b5cf6]"
                 />
                 <span className="text-sm text-slate-600">{opt.label}</span>
@@ -128,8 +143,8 @@ export default function RentConversionPage() {
         {mode === 'jeonse-to-wolse' && (
           <>
             <div className="mb-4">
-              <label className="block text-sm text-slate-600 mb-2">전세금 (원) *</label>
-              <input
+              <label htmlFor="rent-conversion-jeonse" className="block text-sm text-slate-600 mb-2">전세금 (원) *</label>
+              <input id="rent-conversion-jeonse"
                 type="text"
                 inputMode="numeric"
                 value={jeonse ? parseInt(jeonse).toLocaleString('ko-KR') : ''}
@@ -139,8 +154,8 @@ export default function RentConversionPage() {
               />
             </div>
             <div className="mb-4">
-              <label className="block text-sm text-slate-600 mb-2">전환 후 보증금 (원)</label>
-              <input
+              <label htmlFor="rent-conversion-remaining-deposit" className="block text-sm text-slate-600 mb-2">전환 후 보증금 (원)</label>
+              <input id="rent-conversion-remaining-deposit"
                 type="text"
                 inputMode="numeric"
                 value={deposit ? parseInt(deposit).toLocaleString('ko-KR') : ''}
@@ -155,8 +170,8 @@ export default function RentConversionPage() {
         {mode === 'wolse-to-jeonse' && (
           <>
             <div className="mb-4">
-              <label className="block text-sm text-slate-600 mb-2">보증금 (원)</label>
-              <input
+              <label htmlFor="rent-conversion-deposit" className="block text-sm text-slate-600 mb-2">보증금 (원)</label>
+              <input id="rent-conversion-deposit"
                 type="text"
                 inputMode="numeric"
                 value={deposit ? parseInt(deposit).toLocaleString('ko-KR') : ''}
@@ -166,8 +181,8 @@ export default function RentConversionPage() {
               />
             </div>
             <div className="mb-4">
-              <label className="block text-sm text-slate-600 mb-2">월세 (원) *</label>
-              <input
+              <label htmlFor="rent-conversion-rent" className="block text-sm text-slate-600 mb-2">월세 (원) *</label>
+              <input id="rent-conversion-rent"
                 type="text"
                 inputMode="numeric"
                 value={wolse ? parseInt(wolse).toLocaleString('ko-KR') : ''}
@@ -180,21 +195,23 @@ export default function RentConversionPage() {
         )}
 
         <div className="mb-6">
-          <label className="block text-sm text-slate-600 mb-2">전환율 (%) *</label>
-          <input
+          <label htmlFor="rent-conversion-rate" className="block text-sm text-slate-600 mb-2">전환율 (%) *</label>
+          <input id="rent-conversion-rate"
             type="text"
             inputMode="decimal"
             value={conversionRate}
             onChange={e => setConversionRate(e.target.value.replace(/[^0-9.]/g, ''))}
             className="w-full bg-white border border-slate-200 rounded-lg px-4 py-3 text-slate-900 focus:border-teal-700 focus:outline-none glassmorphism glass-panel"
           />
-          <p className="text-xs text-gray-500 mt-1">{housingRateDescription} (주택임대차보호법 시행령 제9조)</p>
+          <p className="text-xs text-gray-500 mt-1">{mode === 'jeonse-to-wolse' ? housingRateDescription
+            : '월세를 전세금으로 환산하는 비율은 협의를 위한 가정입니다. 보증금을 월세로 바꿀 때의 법정 상한은 역산에 적용되지 않습니다.'}</p>
         </div>
 
-        {error && <p className="text-red-500 text-sm mb-3">{error}</p>}
-        {warning && <p className="text-orange-500 text-sm mb-3">{warning}</p>}
+        {error && <p role="alert" className="text-red-700 text-sm mb-3">{error}</p>}
+        {warning && <p role="status" className="text-amber-800 text-sm mb-3">{warning}</p>}
 
         <button
+          data-calculate
           onClick={handleCalculate}
           className="w-full py-3 rounded-lg font-semibold text-white transition-opacity hover:opacity-90"
           style={{ backgroundColor: category.color }}
@@ -241,7 +258,9 @@ export default function RentConversionPage() {
 
           <div className="mt-4 pt-4 border-t border-slate-200">
             <p className="text-xs text-gray-500">
-              법적 근거: 주택임대차보호법 제7조의2, 동법 시행령 제9조 | {housingRateDescription}
+              {result.mode === 'jeonse-to-wolse'
+                ? '주택임대차보호법 제7조의2 및 시행령 제9조의 상한은 계약 전환 시점을 기준으로 확인하세요.'
+                : '월세 12개월분을 입력한 연 전환율로 나눈 뒤 기존 보증금을 더한 비교 금액입니다.'}
             </p>
           </div>
 

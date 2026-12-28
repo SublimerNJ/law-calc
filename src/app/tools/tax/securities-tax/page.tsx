@@ -80,13 +80,23 @@ export default function SecuritiesTaxPage() {
   };
 
   return (
-    <CalculatorLayout tool={tool} category={category}>
-      <div className="premium-card p-6 mb-4">
+    <CalculatorLayout
+      tool={tool}
+      category={category}
+      onExample={(i) => {
+        setMarketType(i === 0 ? 'kospi' : 'kosdaq');
+        setAmount('5000000');
+        setResult(null);
+        setError(null);
+        setWarning(null);
+      }}
+    >
+      <div className="premium-card p-6 mb-4" onChange={() => { setResult(null); setError(null); setWarning(null); }}>
         <h2 className="text-lg font-semibold text-slate-900 mb-4">계산 정보 입력</h2>
 
         <div className="mb-4">
-          <label className="block text-sm text-slate-600 mb-2">거래 유형</label>
-          <select
+          <label htmlFor="securities-tax-market" className="block text-sm text-slate-600 mb-2">거래 유형</label>
+          <select id="securities-tax-market"
             value={marketType}
             onChange={e => { setMarketType(e.target.value as MarketType); setResult(null); }}
             className="w-full bg-white border border-slate-200 rounded-lg px-4 py-3 text-slate-900 focus:border-teal-700 focus:outline-none glassmorphism glass-panel"
@@ -100,8 +110,8 @@ export default function SecuritiesTaxPage() {
         </div>
 
         <div className="mb-6">
-          <label className="block text-sm text-slate-600 mb-2">양도(매도)가액 (원) *</label>
-          <input
+          <label htmlFor="securities-tax-amount" className="block text-sm text-slate-600 mb-2">양도(매도)가액 (원) *</label>
+          <input id="securities-tax-amount"
             type="text"
             inputMode="numeric"
             value={amount ? parseInt(amount).toLocaleString('ko-KR') : ''}
@@ -114,10 +124,11 @@ export default function SecuritiesTaxPage() {
           )}
         </div>
 
-        {error && <p className="text-red-500 text-sm mb-3">{error}</p>}
-        {warning && <p className="text-orange-500 text-sm mb-3">{warning}</p>}
+        {error && <p role="alert" className="text-red-700 text-sm mb-3">{error}</p>}
+        {warning && <p role="status" className="text-amber-800 text-sm mb-3">{warning}</p>}
 
         <button
+          data-calculate
           onClick={handleCalculate}
           className="w-full py-3 rounded-lg font-semibold text-white transition-opacity hover:opacity-90"
           style={{ backgroundColor: category.color }}

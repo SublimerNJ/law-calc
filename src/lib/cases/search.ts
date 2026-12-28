@@ -1,3 +1,4 @@
+import { plans } from '../plans';
 import { TOOLS } from '../tools-data';
 import { guides } from '../guides';
 import { casebook } from './casebook';
@@ -22,6 +23,18 @@ const entries = [
     href: t.route,
     terms: [aliases[t.id], ...(t.keywords ?? []), t.description].join(' '),
   })),
+  ...plans.map((p) => ({
+    kind: '상황별',
+    name: p.name,
+    href: '/plan/' + p.id,
+    terms: p.question + ' ' + p.topic + ' 보고서 PDF',
+  })),
+  {
+    kind: '일정표',
+    name: '법률 대응 일정표',
+    href: '/plan/timeline',
+    terms: '항소 이의신청 지급명령 상속 포기 재산분할 기한 마감일',
+  },
   ...guides.map((g) => ({ kind: '가이드', name: g.title, href: '/guides/' + g.id, terms: g.description })),
   ...casebook.map((c) => ({
     kind: '판례',

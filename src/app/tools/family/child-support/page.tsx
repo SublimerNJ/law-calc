@@ -86,7 +86,15 @@ export default function ChildSupportPage() {
   };
 
   return (
-    <CalculatorLayout tool={tool} category={category}>
+    <CalculatorLayout tool={tool} category={category} onExample={(i) => {
+      setChildCount(i ? '1' : '2');
+      setCustodialIncome(i ? '550' : '180');
+      setNoncustodialIncome(i ? '550' : '270');
+      setAgeGroup(i ? '12-14' : '6-8');
+      setResult(null);
+      setError('');
+      setWarning('');
+    }}>
       <div className="premium-card p-6 mb-4" onChange={() => { setResult(null); setError(''); setWarning(''); }}>
         <h2 className="text-lg font-semibold text-slate-900 mb-4">계산 정보 입력</h2>
 
@@ -155,7 +163,7 @@ export default function ChildSupportPage() {
         {error && <p role="alert" className="text-red-700 text-sm mb-3">{error}</p>}
         {warning && <p className="text-orange-500 text-sm mb-3">{warning}</p>}
 
-        <button
+        <button data-calculate
           onClick={handleCalculate}
           className="w-full py-3 rounded-lg font-semibold text-white transition-opacity hover:opacity-90"
           style={{ backgroundColor: category.color }}

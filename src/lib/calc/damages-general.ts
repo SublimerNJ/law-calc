@@ -65,7 +65,7 @@ export function calculateGeneralDamages({
     + normalizedLostIncome
     + normalizedOtherPropertyDamage;
   const adjustedDamage = Math.floor(
-    documentedDamage * (1 - normalizedFaultRatio / 100),
+    documentedDamage * (100 - normalizedFaultRatio) / 100,
   );
 
   return {

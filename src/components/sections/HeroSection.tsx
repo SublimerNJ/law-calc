@@ -14,14 +14,14 @@ export default function HeroSection() {
             <em>숫자로</em> 풀어보세요.
           </h1>
           <p className="mast-copy">
-            내가 받을 돈과 부담할 비용을 계산하고, 판결에서 어떤 조건이 금액을 바꿨는지 확인하세요.
+            받을 돈과 부담할 비용을 비교하세요. 판결의 근거를 읽고, 계산한 내역은 PDF로 남길 수 있습니다.
           </p>
           <Search />
           <div className="shortcuts">
             <Link href="/tools/damages/lost-income">일실수입</Link>
             <Link href="/tools/labor/severance-pay">퇴직금</Link>
-            <Link href="/tools/court/attorney-fee">변호사보수</Link>
-            <Link href="/tools/realty/deposit-return">전세금 반환</Link>
+            <Link href="/plan/lawsuit">소송 실익</Link>
+            <Link href="/plan/deposit">전세금 반환</Link>
           </div>
         </div>
         <QuickCompare />

@@ -10,7 +10,7 @@ const category = CATEGORIES.find(c => c.id === 'debt')!;
 
 function calculateUnjustEnrichment(principal: number, acquiredDate: Date, returnDate: Date) {
   const days = Math.floor((returnDate.getTime() - acquiredDate.getTime()) / (1000 * 60 * 60 * 24));
-  const interest = Math.floor(principal * 0.05 * (days / 365));
+  const interest = Math.floor(principal * 5 * days / 36_500);
   const total = principal + interest;
   return { principal, interest, total, days };
 }
@@ -38,7 +38,7 @@ export default function UnjustEnrichmentPage() {
     setWarning(null);
     const p = parseInt(principal, 10);
 
-    if (!principal || !p || p <= 0) {
+    if (!principal || !Number.isSafeInteger(p) || (beneficiaryType === 'bad' && p <= 0)) {
       setError('부당이득 금액을 입력해주세요.');
       setResult(null);
       return;
@@ -67,8 +67,16 @@ export default function UnjustEnrichmentPage() {
   };
 
   return (
-    <CalculatorLayout tool={tool} category={category}>
-      <div className="premium-card p-6 mb-4">
+    <CalculatorLayout tool={tool} category={category} onExample={(i) => {
+      setPrincipal(i === 0 ? '3650000' : '800000');
+      setAcquiredDate('2026-04-01');
+      setReturnDate('2026-04-21');
+      setBeneficiaryType(i === 0 ? 'bad' : 'good');
+      setResult(null);
+      setError(null);
+      setWarning(null);
+    }}>
+      <div className="premium-card p-6 mb-4" onChange={() => { setResult(null); setWarning(null); setError(null); }}>
         <h2 className="text-lg font-semibold text-slate-900 mb-4">계산 정보 입력</h2>
 
         <div className="mb-4">
@@ -138,6 +146,7 @@ export default function UnjustEnrichmentPage() {
         {warning && <p className="text-orange-500 text-sm mt-2 mb-3">{warning}</p>}
 
         <button
+          data-calculate
           onClick={handleCalculate}
           className="w-full py-3 rounded-lg font-semibold text-white transition-opacity hover:opacity-90"
           style={{ backgroundColor: category.color }}
@@ -151,7 +160,7 @@ export default function UnjustEnrichmentPage() {
           <h2 className="text-lg font-semibold text-slate-900 mb-4">계산 결과</h2>
 
           <div className="mb-4">
-            <p className="text-sm text-slate-600 mb-1">부당이득 원금</p>
+            <p className="text-sm text-slate-600 mb-1">{beneficiaryType === 'good' ? '입력한 현존이익' : '부당이득 원금'}</p>
             <p className="text-lg text-slate-900">{formatNumber(result.principal)}원</p>
           </div>
 
@@ -196,10 +205,10 @@ export default function UnjustEnrichmentPage() {
           </div>}
           <div className="mt-3 pt-3 border-t border-slate-200">
             <p className="text-xs text-gray-500">
-              법적 근거: 민법 제741조(부당이득의 내용), 제748조 제1항(선의 수익자 현존이익 반환), 제748조 제2항(악의 수익자 전액+이자+손해배상), 제749조(비용상환), 제379조(법정이율 연 5%)
+              법적 근거: 민법 제741조(부당이득의 내용), 제748조 제1항(선의 수익자 현존이익 반환), 제748조 제2항(악의 수익자 전액+이자+손해배상), 제749조(수익자의 악의인정), 제379조(법정이율 연 5%)
             </p>
             <p className="text-xs text-gray-500 mt-1">
-              수익자가 소송에서 패소한 경우에는 민법 제749조 제2항의 적용 시점도 확인하세요.
+              선의의 수익자가 패소한 경우에는 민법 제749조 제2항에 따라 소를 제기한 때부터 악의의 수익자로 봅니다.
             </p>
           </div>
         </div>

@@ -111,18 +111,31 @@ export default function RentTaxCreditPage() {
   const inputClass = 'w-full px-3 py-2.5 bg-surface-50 border border-border-default rounded-lg text-slate-900 placeholder-gray-600 focus:outline-none focus:border-brand-primary text-sm';
 
   return (
-    <CalculatorLayout tool={tool} category={category}>
+    <CalculatorLayout
+      tool={tool}
+      category={category}
+      onExample={(i) => {
+        setAnnualGross(i === 0 ? '40000000' : '75000000');
+        setMonthlyRent(i === 0 ? '600000' : '1000000');
+        setMonths(i === 0 ? '6' : '12');
+        setIncomeBand(i === 0 ? 'low' : 'middle');
+        setIsHomeless(true);
+        setHousingEligible(true);
+        setResult(null);
+        setError(null);
+      }}
+    >
       <div className="space-y-4">
         <div className="premium-card p-6" onChange={() => setResult(null)}>
           <h2 className="text-lg font-semibold text-slate-900 mb-4">기본 정보 입력</h2>
           <div className="grid sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm text-slate-600 mb-1">연간 총급여 (원) *</label>
-              <input type="text" className={inputClass} placeholder="예: 45,000,000" value={annualGross} onChange={e => setAnnualGross(e.target.value.replace(/[^0-9]/g, ''))} />
+              <label htmlFor="rent-tax-credit-salary" className="block text-sm text-slate-600 mb-1">연간 총급여 (원) *</label>
+              <input id="rent-tax-credit-salary" type="text" className={inputClass} placeholder="예: 45,000,000" value={annualGross} onChange={e => setAnnualGross(e.target.value.replace(/[^0-9]/g, ''))} />
             </div>
             <div>
-              <label className="block text-sm text-slate-600 mb-1">월세 월 납부액 (원) *</label>
-              <input type="text" className={inputClass} placeholder="예: 500,000" value={monthlyRent} onChange={e => setMonthlyRent(e.target.value.replace(/[^0-9]/g, ''))} />
+              <label htmlFor="rent-tax-credit-monthly-rent" className="block text-sm text-slate-600 mb-1">월세 월 납부액 (원) *</label>
+              <input id="rent-tax-credit-monthly-rent" type="text" className={inputClass} placeholder="예: 500,000" value={monthlyRent} onChange={e => setMonthlyRent(e.target.value.replace(/[^0-9]/g, ''))} />
             </div>
             <label className="text-sm text-slate-600">실제 납부 개월 수
               <select className={inputClass} value={months} onChange={e => setMonths(e.target.value)}>
@@ -162,9 +175,10 @@ export default function RentTaxCreditPage() {
           </div>
         </div>
 
-        {error && <p className="text-red-500 text-sm mb-3">{error}</p>}
+        {error && <p role="alert" className="text-red-700 text-sm mb-3">{error}</p>}
 
         <button
+          data-calculate
           onClick={handleCalculate}
           className="w-full py-3 rounded-xl font-semibold text-slate-900 transition-all"
           style={{ backgroundColor: category.color }}

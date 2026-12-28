@@ -1,13 +1,15 @@
 export interface AccidentInsuranceLimitInput {
   documentedDamage: number;
+  /** 총손해 중 증상이 고정된 뒤의 후유장애로 확인한 금액. 부상만 비교할 때는 0원. */
+  disabilityDamage: number;
   injuryGrade: number;
   disabilityGrade: number;
 }
 
-export interface AccidentInsuranceLimitResult {
-  documentedDamage: number;
-  injuryGrade: number;
-  disabilityGrade: number;
+export interface AccidentInsuranceLimitResult extends AccidentInsuranceLimitInput {
+  injuryDamage: number;
+  injuryAmount: number;
+  disabilityAmount: number;
   injuryLimit: number;
   disabilityLimit: number;
   totalLimit: number;
@@ -26,6 +28,7 @@ export interface AccidentSettlementVerificationExample {
 // page cannot drift from the function used by the form.
 export const ACCIDENT_SETTLEMENT_VERIFICATION_INPUT: AccidentInsuranceLimitInput = {
   documentedDamage: 200_000_000,
+  disabilityDamage: 160_000_000,
   injuryGrade: 1,
   disabilityGrade: 1,
 };
@@ -84,6 +87,7 @@ export function getAccidentGradeLimit(type: AccidentGradeType, grade: number): n
  */
 export function calculateAccidentInsuranceLimit({
   documentedDamage,
+  disabilityDamage,
   injuryGrade,
   disabilityGrade,
 }: AccidentInsuranceLimitInput): AccidentInsuranceLimitResult {
@@ -93,17 +97,26 @@ export function calculateAccidentInsuranceLimit({
   const injuryLimit = getAccidentGradeLimit('injury', normalizedInjuryGrade);
   const disabilityLimit = getAccidentGradeLimit('disability', normalizedDisabilityGrade);
   const totalLimit = injuryLimit + disabilityLimit;
-  const payableWithinLiabilityLimit = Math.min(normalizedDamage, totalLimit);
+  // 대법원 2020다230857. 부상과 후유장애에 따로 한도를 적용한 뒤 두 금액을 더한다.
+  const disabilityPart = Math.min(nonNegativeFinite(disabilityDamage), normalizedDamage);
+  const injuryDamage = normalizedDamage - disabilityPart;
+  const injuryAmount = Math.min(injuryDamage, injuryLimit);
+  const disabilityAmount = Math.min(disabilityPart, disabilityLimit);
+  const payableWithinLiabilityLimit = injuryAmount + disabilityAmount;
 
   return {
     documentedDamage: normalizedDamage,
+    disabilityDamage: disabilityPart,
+    injuryDamage,
+    injuryAmount,
+    disabilityAmount,
     injuryGrade: normalizedInjuryGrade,
     disabilityGrade: normalizedDisabilityGrade,
     injuryLimit,
     disabilityLimit,
     totalLimit,
     payableWithinLiabilityLimit,
-    excessDamage: Math.max(0, normalizedDamage - totalLimit),
+    excessDamage: normalizedDamage - payableWithinLiabilityLimit,
   };
 }
 

@@ -26,6 +26,12 @@ describe('calculateGeneralDamages', () => {
     });
   });
 
+  it('과실 80%인 100원 손해에서 남은 20원을 19원으로 절사하지 않는다', () => {
+    expect(calculateGeneralDamages({
+      treatmentCost: 100, repairCost: 0, lostIncome: 0, otherPropertyDamage: 0, faultRatio: 80,
+    })).toMatchObject({ adjustedDamage: 20, faultReduction: 80 });
+  });
+
   it('rounds each money result down to whole won', () => {
     expect(
       calculateGeneralDamages({

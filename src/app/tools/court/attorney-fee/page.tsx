@@ -115,7 +115,17 @@ export default function AttorneyFeePage() {
   };
 
   return (
-    <CalculatorLayout tool={tool} category={category}>
+    <CalculatorLayout tool={tool} category={category} onExample={(i) => {
+      setLitigationValue('60000000');
+      setActualFee(i ? '' : '6000000');
+      setCaseType(i ? 'preservation' : 'main');
+      setPreservationHadHearing(true);
+      setReduction('none');
+      setBurdenSharePct(i ? '' : '60');
+      setResult(null);
+      setError(null);
+      setWarning(null);
+    }}>
       <section className="premium-card p-6 mb-4">
         <h2 className="text-lg font-semibold text-slate-900 mb-2">사건 자료 입력</h2>
         <p className="text-sm text-slate-600 leading-relaxed mb-5">
@@ -271,7 +281,7 @@ export default function AttorneyFeePage() {
         {error && <p className="text-red-500 text-sm mt-4">{error}</p>}
         {warning && <p className="text-orange-500 text-sm mt-4">{warning}</p>}
 
-        <button
+        <button data-calculate
           type="button"
           onClick={handleCalculate}
           className="w-full py-3 mt-5 rounded-lg font-semibold text-white transition-opacity hover:opacity-90"

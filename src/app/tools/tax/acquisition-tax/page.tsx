@@ -58,13 +58,26 @@ export default function AcquisitionTaxPage() {
   ];
 
   return (
-    <CalculatorLayout tool={tool} category={category}>
-      <div className="premium-card p-6 mb-4">
+    <CalculatorLayout
+      tool={tool}
+      category={category}
+      onExample={(i) => {
+        setPrice('500000000');
+        setPropertyType('house');
+        setHouseCount('1');
+        setAreaOver85(i === 1);
+        setAdjustedArea(false);
+        setResult(null);
+        setError(null);
+        setWarning(null);
+      }}
+    >
+      <div className="premium-card p-6 mb-4" onChange={() => { setResult(null); setError(null); setWarning(null); }}>
         <h2 className="text-lg font-semibold text-slate-900 mb-4">계산 정보 입력</h2>
 
         <div className="mb-4">
-          <label className="block text-sm text-slate-600 mb-2">취득가액 (원) *</label>
-          <input
+          <label htmlFor="acquisition-tax-price" className="block text-sm text-slate-600 mb-2">취득가액 (원) *</label>
+          <input id="acquisition-tax-price"
             type="text"
             inputMode="numeric"
             value={price ? parseInt(price).toLocaleString('ko-KR') : ''}
@@ -85,7 +98,8 @@ export default function AcquisitionTaxPage() {
             {propertyTypes.map(opt => (
               <button
                 key={opt.value}
-                onClick={() => setPropertyType(opt.value)}
+                aria-pressed={propertyType === opt.value}
+                onClick={() => { setPropertyType(opt.value); setResult(null); setError(null); setWarning(null); }}
                 className={`px-3 py-2 rounded-lg text-sm border transition-colors ${
                   propertyType === opt.value
                     ? 'border-[#10b981] bg-[#10b981]/10 text-slate-900'
@@ -106,7 +120,8 @@ export default function AcquisitionTaxPage() {
                 {houseCounts.map(opt => (
                   <button
                     key={opt.value}
-                    onClick={() => setHouseCount(opt.value)}
+                    aria-pressed={houseCount === opt.value}
+                    onClick={() => { setHouseCount(opt.value); setResult(null); setError(null); setWarning(null); }}
                     className={`px-4 py-2 rounded-lg text-sm border transition-colors ${
                       houseCount === opt.value
                         ? 'border-[#10b981] bg-[#10b981]/10 text-slate-900'
@@ -142,9 +157,10 @@ export default function AcquisitionTaxPage() {
           </>
         )}
 
-        {error && <p className="text-red-500 text-sm mb-3">{error}</p>}
-        {warning && <p className="text-orange-500 text-sm mb-3">{warning}</p>}
+        {error && <p role="alert" className="text-red-700 text-sm mb-3">{error}</p>}
+        {warning && <p role="status" className="text-amber-800 text-sm mb-3">{warning}</p>}
         <button
+          data-calculate
           onClick={handleCalculate}
           className="w-full py-3 rounded-lg font-semibold text-white transition-opacity hover:opacity-90"
           style={{ backgroundColor: category.color }}

@@ -42,7 +42,8 @@ export default function LostIncomePage() {
       faultRate: String(example.faultRate),
     });
     setError('');
-    setComparison(exampleResult);
+    setMethod('hoffman');
+    setComparison(null);
   }
 
   function calculate(event: FormEvent<HTMLFormElement>) {
@@ -79,13 +80,21 @@ export default function LostIncomePage() {
   }
 
   return (
-    <CalculatorLayout tool={tool} category={category}>
+    <CalculatorLayout tool={tool} category={category} onExample={(i) => {
+      setFields({
+        ...empty, age: '40', monthlyIncome: '3,000,000', retirement: '65',
+        treatmentMonths: i === 0 ? '6' : '0', disabilityRate: i === 0 ? '0' : '20', faultRate: '10',
+      });
+      setMethod('hoffman');
+      setError('');
+      setComparison(null);
+    }}>
       <form onSubmit={calculate} className="space-y-5">
         <div className="rounded-xl bg-slate-50 border border-slate-200 p-4">
           <div className="flex items-center justify-between flex-wrap gap-2">
             <h2 className="font-semibold text-slate-900">부상 사례로 비교해 보기</h2>
             <button type="button" onClick={loadExample} className="rounded-lg border border-teal-700 bg-white px-3 py-2 text-sm font-medium text-teal-800 hover:bg-teal-50">
-              예시 불러오기
+              혼합 사례 입력
             </button>
           </div>
           <p className="text-sm leading-relaxed text-slate-700 mt-2">
@@ -144,7 +153,7 @@ export default function LostIncomePage() {
           </div>
         </div>
         {error && <p role="alert" className="text-red-700 text-sm">{error}</p>}
-        <button type="submit" className="w-full py-3 rounded-lg font-semibold text-white bg-teal-800 hover:bg-teal-900">
+        <button data-calculate type="submit" className="w-full py-3 rounded-lg font-semibold text-white bg-teal-800 hover:bg-teal-900">
           두 방식으로 계산하기
         </button>
       </form>
@@ -152,7 +161,7 @@ export default function LostIncomePage() {
       <div aria-live="polite">
         {comparison && result && (
           <section className="mt-6">
-            <h2 className="text-lg font-semibold text-slate-900">{comparison === exampleResult ? '예시 결과' : '계산 결과'} · 과실 반영 후 일실수입</h2>
+            <h2 className="text-lg font-semibold text-slate-900">계산 결과 · 과실 반영 후 일실수입</h2>
             <p className="text-sm mt-1 mb-3 text-slate-600">금액을 선택하면 아래에서 계산 과정을 볼 수 있습니다.</p>
             <div className="grid gap-2 sm:grid-cols-2">
               {([comparison.hoffman, comparison.leibniz]).map(item => (

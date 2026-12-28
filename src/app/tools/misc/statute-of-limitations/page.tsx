@@ -25,7 +25,7 @@ const claims = [
     label: '불법행위 손해배상 — 피해자 인지일 기산 (민법 제766조 제1항)',
     months: 36,
     description: '민법 제766조 제1항',
-    note: '피해자 또는 법정대리인이 손해 및 가해자를 안 날로부터 3년. 단, 불법행위일로부터 10년(제2항, 장기 소멸시효)도 적용 — 먼저 도래하는 기간 기준',
+    note: '피해자나 법정대리인이 손해와 가해자를 안 날부터 3년을 계산합니다. 불법행위일 기준 10년의 기간과 제766조 제3항 등 특례는 따로 확인하세요.',
   },
   {
     label: '임금채권',
@@ -72,7 +72,11 @@ export default function StatuteOfLimitationsPage() {
   const field = 'block w-full mt-2 rounded-lg border border-slate-300 p-3 text-base';
 
   return (
-    <CalculatorLayout tool={tool} category={category}>
+    <CalculatorLayout tool={tool} category={category} onExample={(i) => {
+      setIndex(0);
+      setStart('2016-12-16');
+      setIncludeFirstDay(i === 1);
+    }}>
       <div className="space-y-5 text-sm leading-relaxed text-slate-800">
         <label className="block">청구권 유형
           <select className={field} value={index} onChange={e => setIndex(Number(e.target.value))}>

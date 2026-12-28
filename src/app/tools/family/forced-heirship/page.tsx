@@ -108,7 +108,17 @@ export default function ForcedHeirshipPage() {
   };
 
   return (
-    <CalculatorLayout tool={tool} category={category}>
+    <CalculatorLayout tool={tool} category={category} onExample={(i) => {
+      setEstateAtDeath(i ? '90000000' : '80000000');
+      setIncludedGifts(i ? '0' : '20000000');
+      setDebts(i ? '0' : '10000000');
+      setClaimantType(i ? 'parent' : 'child');
+      setStatutorySharePct(i ? '33.33' : '50');
+      setActualReceived(i ? '20000000' : '10000000');
+      setResult(null);
+      setError(null);
+      setWarning(null);
+    }}>
       <section className="premium-card p-6 mb-4">
         <h2 className="text-lg font-semibold text-slate-900 mb-2">유류분 산정에 쓸 자료 입력</h2>
         <p className="text-sm text-slate-600 leading-relaxed mb-5">
@@ -237,7 +247,7 @@ export default function ForcedHeirshipPage() {
         {error && <p className="text-red-500 text-sm mt-4">{error}</p>}
         {warning && <p className="text-orange-500 text-sm mt-4">{warning}</p>}
 
-        <button
+        <button data-calculate
           type="button"
           onClick={handleCalculate}
           className="w-full py-3 mt-5 rounded-lg font-semibold text-white transition-opacity hover:opacity-90"

@@ -84,7 +84,13 @@ export default function CivilMediationPage() {
   };
 
   return (
-    <CalculatorLayout tool={tool} category={category}>
+    <CalculatorLayout tool={tool} category={category} onExample={(i) => {
+      setAmount(i ? '50000000' : '20000000');
+      setParties(i ? '3' : '2');
+      setResult(null);
+      setError('');
+      setWarning('');
+    }}>
       <div className="premium-card p-6 mb-4" onChange={() => { setResult(null); setError(''); setWarning(''); }}>
         <h2 className="text-lg font-semibold text-slate-900 mb-4">민사조정 서면 접수 1건</h2>
 
@@ -131,7 +137,7 @@ export default function CivilMediationPage() {
           </div>
         )}
 
-        <button
+        <button data-calculate
           onClick={handleCalculate}
           className="w-full py-3 rounded-lg font-semibold text-white transition-opacity hover:opacity-90"
           style={{ backgroundColor: category.color }}

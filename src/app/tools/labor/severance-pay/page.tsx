@@ -24,7 +24,11 @@ export default function SeverancePayPage() {
   }
 
   return (
-    <CalculatorLayout tool={tool} category={category}>
+    <CalculatorLayout tool={tool} category={category} onExample={(i) => {
+      update(i === 0
+        ? { ...empty, startDate: '2025-04-01', endDate: '2026-04-01', mode: 'total', total: '10,800,000' }
+        : { ...empty, startDate: '2024-10-01', endDate: '2026-10-01', mode: 'total', total: '11,040,000' });
+    }}>
       <form className="space-y-5 text-sm text-zinc-800" onSubmit={event => {
         event.preventDefault();
         setResult(calculateSeverance({
@@ -84,7 +88,7 @@ export default function SeverancePayPage() {
           })}>가이드 예시 넣기</button>
           <button type="button" className="py-1 text-zinc-600 underline" onClick={() => update(empty)}>초기화</button>
         </div>
-        <button type="submit" className="w-full rounded-lg bg-teal-800 py-3 text-base font-semibold text-white hover:bg-teal-900">퇴직금 계산하기</button>
+        <button type="submit" data-calculate className="w-full rounded-lg bg-teal-800 py-3 text-base font-semibold text-white hover:bg-teal-900">퇴직금 계산하기</button>
       </form>
       {result?.error && <p role="alert" className="mt-4 text-sm text-red-700">{result.error}</p>}
       {result?.eligible === false && (

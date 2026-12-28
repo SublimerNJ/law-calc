@@ -30,7 +30,7 @@ export function ActionInsight({ calculatorId, amount }: ActionInsightProps) {
   };
 
   return (
-    <div className="mt-8 mb-2 rounded-2xl border border-teal-100 bg-teal-50/50 p-5">
+    <div className="print:hidden mt-8 mb-2 rounded-2xl border border-teal-100 bg-teal-50/50 p-5">
       <h3 className="text-base font-bold text-zinc-900 mb-3">{data.title || '실전 대응 팁'}</h3>
 
       <ul className="space-y-2 mb-5">

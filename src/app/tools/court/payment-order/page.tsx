@@ -81,7 +81,13 @@ export default function PaymentOrderPage() {
   const displayAmount = amountRaw ? parseInt(amountRaw, 10).toLocaleString('ko-KR') : '';
 
   return (
-    <CalculatorLayout tool={tool} category={category}>
+    <CalculatorLayout tool={tool} category={category} onExample={(i) => {
+      setAmountRaw(i ? '1000000' : '20000000');
+      setDebtors(i ? '2' : '1');
+      setResult(null);
+      setError('');
+      setWarning('');
+    }}>
       <div className="space-y-6">
         {/* Input */}
         <div className="premium-card p-6 space-y-5" onChange={() => { setResult(null); setError(''); setWarning(''); }}>
@@ -131,7 +137,7 @@ export default function PaymentOrderPage() {
             </div>
           )}
 
-          <button
+          <button data-calculate
             onClick={handleCalculate}
             className="w-full py-3 rounded-lg font-semibold text-white transition-opacity hover:opacity-90"
             style={{ backgroundColor: category.color }}

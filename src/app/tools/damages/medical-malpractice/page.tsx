@@ -68,8 +68,16 @@ export default function MedicalMalpracticePage() {
     };
 
   return (
-    <CalculatorLayout tool={tool} category={category}>
-      <div className="premium-card p-6 mb-4">
+    <CalculatorLayout tool={tool} category={category} onExample={(i) => {
+      setTreatmentCost(i === 0 ? '5000000' : '1200000');
+      setFutureTreatmentCost(i === 0 ? '3000000' : '800000');
+      setLostIncome(i === 0 ? '10000000' : '0');
+      setResponsibilityRate(i === 0 ? '60' : '50');
+      setResult(null);
+      setError(null);
+      setWarning(null);
+    }}>
+      <div className="premium-card p-6 mb-4" onChange={() => { setResult(null); setWarning(null); setError(null); }}>
         <h2 className="text-lg font-semibold text-slate-900 mb-2">재산상 손해 입력</h2>
         <p className="text-sm text-slate-600 leading-relaxed mb-4">
           정액 위자료를 추정하지 않고, 자료로 확인할 재산상 손해 항목만 입력해 책임비율 반영액을 계산합니다.
@@ -143,6 +151,7 @@ export default function MedicalMalpracticePage() {
         {warning && <p className="text-orange-500 text-sm mb-3">{warning}</p>}
 
         <button
+          data-calculate
           type="button"
           onClick={handleCalculate}
           className="w-full py-3 rounded-lg font-semibold text-white transition-opacity hover:opacity-90"

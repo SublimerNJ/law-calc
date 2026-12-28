@@ -55,7 +55,7 @@ export default function DsrPage() {
 
     const monthlyTotal = parseNum(mortgage) + parseNum(credit) + parseNum(other);
     const monthlyIncome = annualIncome / 12;
-    if (!warning && monthlyTotal > monthlyIncome) {
+    if (annualIncome <= 1_000_000_000 && monthlyTotal > monthlyIncome) {
       setWarning('월 상환액 합계가 월 소득을 초과합니다. 입력값을 확인해주세요.');
     }
 
@@ -72,13 +72,25 @@ export default function DsrPage() {
   };
 
   return (
-    <CalculatorLayout tool={tool} category={category}>
-      <div className="premium-card p-6 mb-4">
+    <CalculatorLayout
+      tool={tool}
+      category={category}
+      onExample={(i) => {
+        setIncome('60000000');
+        setMortgage('1200000');
+        setCredit(i === 0 ? '300000' : '0');
+        setOther('0');
+        setResult(null);
+        setError(null);
+        setWarning(null);
+      }}
+    >
+      <div className="premium-card p-6 mb-4" onChange={() => { setResult(null); setError(null); setWarning(null); }}>
         <h2 className="text-lg font-semibold text-slate-900 mb-4">DSR 계산 정보 입력</h2>
 
         <div className="mb-4">
-          <label className="block text-sm text-slate-600 mb-2">연소득 (원) <span className="text-red-500">*</span></label>
-          <input
+          <label htmlFor="dsr-income" className="block text-sm text-slate-600 mb-2">연소득 (원) <span className="text-red-500">*</span></label>
+          <input id="dsr-income"
             type="text"
             inputMode="numeric"
             value={displayValue(income)}
@@ -90,8 +102,8 @@ export default function DsrPage() {
         </div>
 
         <div className="mb-4">
-          <label className="block text-sm text-slate-600 mb-2">주택담보대출 월 상환액 (원)</label>
-          <input
+          <label htmlFor="dsr-mortgage" className="block text-sm text-slate-600 mb-2">주택담보대출 월 상환액 (원)</label>
+          <input id="dsr-mortgage"
             type="text"
             inputMode="numeric"
             value={displayValue(mortgage)}
@@ -102,8 +114,8 @@ export default function DsrPage() {
         </div>
 
         <div className="mb-4">
-          <label className="block text-sm text-slate-600 mb-2">신용대출 월 상환액 (원)</label>
-          <input
+          <label htmlFor="dsr-credit" className="block text-sm text-slate-600 mb-2">신용대출 월 상환액 (원)</label>
+          <input id="dsr-credit"
             type="text"
             inputMode="numeric"
             value={displayValue(credit)}
@@ -114,8 +126,8 @@ export default function DsrPage() {
         </div>
 
         <div className="mb-6">
-          <label className="block text-sm text-slate-600 mb-2">기타 대출 월 상환액 (원)</label>
-          <input
+          <label htmlFor="dsr-other" className="block text-sm text-slate-600 mb-2">기타 대출 월 상환액 (원)</label>
+          <input id="dsr-other"
             type="text"
             inputMode="numeric"
             value={displayValue(other)}
@@ -125,9 +137,10 @@ export default function DsrPage() {
           />
         </div>
 
-        {error && <p className="text-red-500 text-sm mb-3">{error}</p>}
-        {warning && <p className="text-orange-500 text-sm mb-3">{warning}</p>}
+        {error && <p role="alert" className="text-red-700 text-sm mb-3">{error}</p>}
+        {warning && <p role="status" className="text-amber-800 text-sm mb-3">{warning}</p>}
         <button
+          data-calculate
           onClick={handleCalculate}
           className="w-full py-3 rounded-lg font-semibold text-white transition-opacity hover:opacity-90"
           style={{ backgroundColor: category.color }}

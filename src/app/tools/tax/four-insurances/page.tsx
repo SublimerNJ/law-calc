@@ -17,18 +17,10 @@ function parseAmount(s: string): number {
   return isNaN(v) ? 0 : v;
 }
 
-// 원문 대조 2026-08-19
-// 국민연금: 법률 제20903호 부칙 제4조 제1항 제1호 — 2026년 각 1만분의 475
-// 국민연금 상한: 코드 상수(고시 별도). 본문 제88조 종국 요율은 1천분의 65이나 2026년은 부칙 특례.
-// 건강보험: 국민건강보험법 시행령 제44조 — 직장 보험료율 1만분의 719(노사 합산 7.19%, 각 3.595%)
-// 장기요양: 노인장기요양보험법 시행령 제4조 100만분의 9,448 ÷ 건보 7.19% = 13.14%(건보료 대비)
-const PENSION_RATE = 0.0475;
+// 2026년 하반기 일반 사업장. 원 미만을 버리기 전에 정수 분자로 계산한다.
 const PENSION_CAP = 6_590_000;
-const HEALTH_RATE = 0.03595;
-const LONGTERM_RATE = 0.1314;
-const EMPLOYMENT_EMPLOYEE = 0.009;
-const EMPLOYMENT_EMPLOYER = 0.0115; // 150인 미만: 실업급여 0.9% + 고용안정·직업능력개발 0.25%
-const INDUSTRIAL_RATE = 0.0147; // 업종 평균 참고치. 산재요율은 사업장별로 다름.
+const HEALTH_PER_MILLION = 71_900;
+const LONG_TERM_PER_MILLION = 9_448;
 
 interface InsuranceRow {
   name: string;
@@ -54,8 +46,8 @@ export default function FourInsurancesPage() {
 
     const monthlySalary = parseAmount(salary);
 
-    if (monthlySalary <= 0) {
-      setError('월 급여를 입력해주세요.');
+    if (!Number.isSafeInteger(monthlySalary * HEALTH_PER_MILLION) || monthlySalary <= 0) {
+      setError('월 급여를 원 단위로 확인해 주세요.');
       setResult(null);
       return;
     }
@@ -65,20 +57,19 @@ export default function FourInsurancesPage() {
     }
 
     const pensionBase = Math.min(Math.max(410_000, Math.floor(monthlySalary / 1000) * 1000), PENSION_CAP);
-    const pensionEmployee = Math.floor(pensionBase * PENSION_RATE);
-    const pensionEmployer = Math.floor(pensionBase * PENSION_RATE);
+    const pensionEmployee = Math.floor(pensionBase * 475 / 10_000);
+    const pensionEmployer = pensionEmployee;
 
-    const healthEmployee = Math.floor(monthlySalary * HEALTH_RATE);
-    const healthEmployer = Math.floor(monthlySalary * HEALTH_RATE);
+    const healthEmployee = Math.floor(monthlySalary * HEALTH_PER_MILLION / 2_000_000);
+    const healthEmployer = healthEmployee;
+    const longTermEmployee = Math.floor(healthEmployee * LONG_TERM_PER_MILLION / HEALTH_PER_MILLION);
+    const longTermEmployer = longTermEmployee;
 
-    const longTermEmployee = Math.floor(healthEmployee * LONGTERM_RATE);
-    const longTermEmployer = Math.floor(healthEmployer * LONGTERM_RATE);
-
-    const employmentEmployee = Math.floor(monthlySalary * EMPLOYMENT_EMPLOYEE);
-    const employmentEmployer = Math.floor(monthlySalary * EMPLOYMENT_EMPLOYER);
+    const employmentEmployee = Math.floor(monthlySalary * 90 / 10_000);
+    const employmentEmployer = Math.floor(monthlySalary * 115 / 10_000);
 
     const industrialEmployee = 0;
-    const industrialEmployer = Math.floor(monthlySalary * INDUSTRIAL_RATE);
+    const industrialEmployer = Math.floor(monthlySalary * 147 / 10_000);
 
     const rows: InsuranceRow[] = [
       { name: '국민연금', employee: pensionEmployee, employer: pensionEmployer, employeeRate: '4.75%', employerRate: '4.75%' },
@@ -97,21 +88,34 @@ export default function FourInsurancesPage() {
   const inputClass = 'w-full px-3 py-2.5 bg-surface-50 border border-border-default rounded-lg text-slate-900 placeholder-gray-600 focus:outline-none focus:border-brand-primary text-sm';
 
   return (
-    <CalculatorLayout tool={tool} category={category}>
+    <CalculatorLayout
+      tool={tool}
+      category={category}
+      onExample={(i) => {
+        setSalary(i === 0 ? '3000000' : '7000000');
+        setResult(null);
+        setError(null);
+        setWarning(null);
+      }}
+    >
       <div className="space-y-4">
         <div className="premium-card p-6">
           <h2 className="text-lg font-semibold text-slate-900 mb-4">급여 정보 입력</h2>
           <div>
-            <label className="block text-sm text-slate-600 mb-1">월 급여 (원) *</label>
-            <input type="text" className={inputClass} placeholder="예: 3,000,000" value={salary} onChange={e => setSalary(e.target.value.replace(/[^0-9]/g, ''))} />
+            <label htmlFor="four-insurances-monthly-salary" className="block text-sm text-slate-600 mb-1">월 급여 (원) *</label>
+            <input id="four-insurances-monthly-salary" type="text" className={inputClass} placeholder="예: 3,000,000" value={salary} onChange={e => {
+              setSalary(e.target.value.replace(/[^0-9]/g, ''));
+              setResult(null);
+            }} />
           </div>
-          <p className="mt-2 text-xs text-gray-600">* 150인 미만 사업장 기준 (고용안정·직업능력개발 0.25% 적용). 산재보험료율은 제조업 평균(1.47%)이며 업종별로 상이합니다.</p>
+          <p className="mt-2 text-xs text-gray-600">* 150인 미만 사업장 기준 (고용안정·직업능력개발 0.25% 적용). 산재보험은 2026년 전체 평균 1.47%로 가정하며 사업장별 요율은 다릅니다.</p>
         </div>
 
-        {error && <p className="text-red-500 text-sm mb-3">{error}</p>}
-        {warning && <p className="text-orange-500 text-sm mb-3">{warning}</p>}
+        {error && <p role="alert" className="text-red-700 text-sm mb-3">{error}</p>}
+        {warning && <p role="status" className="text-amber-800 text-sm mb-3">{warning}</p>}
 
         <button
+          data-calculate
           onClick={handleCalculate}
           className="w-full py-3 rounded-xl font-semibold text-slate-900 transition-all"
           style={{ backgroundColor: category.color }}
@@ -137,7 +141,7 @@ export default function FourInsurancesPage() {
                   {result.rows.map(row => (
                     <tr key={row.name} className="border-b border-white/5">
                       <td className="py-2.5 text-slate-600">{row.name}</td>
-                      <td className="py-2.5 text-right text-xs text-gray-500">{row.employeeRate}</td>
+                      <td className="py-2.5 text-right text-xs text-gray-500">{row.employeeRate} / {row.employerRate}</td>
                       <td className="py-2.5 text-right text-slate-900">{formatNumber(row.employee)}원</td>
                       <td className="py-2.5 text-right text-slate-900">{formatNumber(row.employer)}원</td>
                     </tr>
@@ -154,7 +158,7 @@ export default function FourInsurancesPage() {
               </table>
             </div>
 
-            <div className="mt-4 grid grid-cols-3 gap-3">
+            <div className="mt-4 grid gap-3 sm:grid-cols-3">
               <div className="p-3 rounded-lg bg-surface-50 text-center glassmorphism glass-panel">
                 <p className="text-xs text-gray-500 mb-1">4대보험 공제액</p>
                 <p className="text-lg font-bold text-slate-900">{formatNumber(result.totalEmployee)}원</p>
@@ -171,7 +175,7 @@ export default function FourInsurancesPage() {
             </div>
 
             <div className="mt-3 p-3 rounded-lg bg-surface-50 glassmorphism glass-panel">
-              <p className="text-xs text-gray-500">* 장기요양보험 요율은 건강보험료의 13.14% | 국민연금 기준소득월액 상한 {formatNumber(PENSION_CAP)}원</p>
+              <p className="text-xs text-gray-500">* 장기요양보험료는 건강보험료의 약 13.14% (0.9448% ÷ 7.19%) | 국민연금 기준소득월액 상한 {formatNumber(PENSION_CAP)}원</p>
             </div>
 
             <div className="mt-4 p-3 rounded-lg bg-surface-50 text-xs text-gray-500 glassmorphism glass-panel">

@@ -136,7 +136,16 @@ export default function IndustrialAccidentPage() {
   };
 
   return (
-    <CalculatorLayout tool={tool} category={category}>
+    <CalculatorLayout tool={tool} category={category} onExample={(i) => {
+      handleTabChange(i === 0 ? 'absence' : 'disability');
+      setDailyWage(i === 0 ? '150000' : '');
+      setAbsenceDays(i === 0 ? '4' : '');
+      setDisabilityDailyWage(i === 1 ? '120000' : '');
+      setDisabilityGrade(10);
+      setPaymentType('lump');
+      setNursingType('fullTime');
+      setNursingDays('');
+    }}>
       <div className="premium-card p-6 mb-4" onChange={() => { setResult(null); setWarning(null); setError(null); }}>
         <h2 className="text-lg font-semibold text-slate-900 mb-4">2026년 산재보험급여 유형 선택</h2>
         <p className="mb-4 text-sm text-zinc-600">일반 근로자 기준으로 고령자 감액, 재요양, 부분휴업, 해외 거주 외국인 특례는 반영하지 않습니다. 휴업급여는 취업하지 못한 기간 전체를 입력하세요.</p>
@@ -254,6 +263,7 @@ export default function IndustrialAccidentPage() {
         {warning && <p className="text-orange-800 text-sm mb-3">{warning}</p>}
 
         <button
+          data-calculate
           onClick={handleCalculate}
           className="w-full bg-teal-700 hover:bg-teal-900 text-white font-semibold py-3 rounded-lg transition-colors"
         >

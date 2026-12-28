@@ -121,8 +121,20 @@ export default function BrokerageFeePage() {
   };
 
   return (
-    <CalculatorLayout tool={tool} category={category}>
-      <div className="premium-card p-6 mb-4">
+    <CalculatorLayout
+      tool={tool}
+      category={category}
+      onExample={(i) => {
+        setTxType('lease');
+        setLeaseType(i === 0 ? 'wolse' : 'jeonse');
+        setAmount(i === 0 ? '5000000' : '400000000');
+        setMonthlyRent(i === 0 ? '400000' : '');
+        setResult(null);
+        setError(null);
+        setWarning(null);
+      }}
+    >
+      <div className="premium-card p-6 mb-4" onChange={() => { setResult(null); setError(null); setWarning(null); }}>
         <h2 className="text-lg font-semibold text-slate-900 mb-4">계산 정보 입력</h2>
 
         <div className="mb-4">
@@ -137,7 +149,7 @@ export default function BrokerageFeePage() {
                   type="radio"
                   name="txType"
                   checked={txType === opt.value}
-                  onChange={() => { setTxType(opt.value); setResult(null); setError(null); setWarning(null); }}
+                  onChange={() => setTxType(opt.value)}
                   className="accent-[#8b5cf6]"
                 />
                 <span className="text-sm text-slate-600">{opt.label}</span>
@@ -159,7 +171,7 @@ export default function BrokerageFeePage() {
                     type="radio"
                     name="leaseType"
                     checked={leaseType === opt.value}
-                    onChange={() => { setLeaseType(opt.value); setResult(null); setError(null); setWarning(null); }}
+                    onChange={() => setLeaseType(opt.value)}
                     className="accent-[#8b5cf6]"
                   />
                   <span className="text-sm text-slate-600">{opt.label}</span>
@@ -170,10 +182,10 @@ export default function BrokerageFeePage() {
         )}
 
         <div className="mb-4">
-          <label className="block text-sm text-slate-600 mb-2">
+          <label htmlFor="brokerage-fee-amount" className="block text-sm text-slate-600 mb-2">
             {txType === 'sale' ? '거래금액 (원) *' : '보증금 (원) *'}
           </label>
-          <input
+          <input id="brokerage-fee-amount"
             type="text"
             inputMode="numeric"
             value={amount ? parseInt(amount).toLocaleString('ko-KR') : ''}
@@ -185,8 +197,8 @@ export default function BrokerageFeePage() {
 
         {txType === 'lease' && leaseType === 'wolse' && (
           <div className="mb-4">
-            <label className="block text-sm text-slate-600 mb-2">월세 (원) *</label>
-            <input
+            <label htmlFor="brokerage-fee-rent" className="block text-sm text-slate-600 mb-2">월세 (원) *</label>
+            <input id="brokerage-fee-rent"
               type="text"
               inputMode="numeric"
               value={monthlyRent ? parseInt(monthlyRent).toLocaleString('ko-KR') : ''}
@@ -197,10 +209,11 @@ export default function BrokerageFeePage() {
           </div>
         )}
 
-        {error && <p className="text-red-500 text-sm mb-3">{error}</p>}
-        {warning && <p className="text-orange-500 text-sm mb-3">{warning}</p>}
+        {error && <p role="alert" className="text-red-700 text-sm mb-3">{error}</p>}
+        {warning && <p role="status" className="text-amber-800 text-sm mb-3">{warning}</p>}
 
         <button
+          data-calculate
           onClick={handleCalculate}
           className="w-full py-3 rounded-lg font-semibold text-white transition-opacity hover:opacity-90 mt-2"
           style={{ backgroundColor: category.color }}

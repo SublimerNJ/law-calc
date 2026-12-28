@@ -25,14 +25,14 @@ interface WageCheckResult {
   monthlyBaseHours: number;
 }
 
-function calculateFromMonthly(monthlySalary: number, weeklyHours: number): WageCheckResult {
-  const monthlyBaseHours = weeklyHours === 40 ? 209 : 226;
-  const actualHourly = Math.floor(monthlySalary / monthlyBaseHours);
-  // 월급 기준으로 직접 비교 (시간급 내림에 의한 오판 방지)
+function calculateFromMonthly(monthlySalary: number, monthlyHours: number): WageCheckResult {
+  const monthlyBaseHours = monthlyHours;
+  const actualHourly = monthlySalary / monthlyBaseHours;
+  // 시급 표시에서 생기는 반올림 오차를 피하도록 월급으로 직접 비교한다.
   const minimumMonthly = MINIMUM_WAGE_2026 * monthlyBaseHours;
   const isViolation = monthlySalary < minimumMonthly;
-  const hourlyDiff = Math.max(0, MINIMUM_WAGE_2026 - actualHourly);
   const monthlyShortage = Math.max(0, minimumMonthly - monthlySalary);
+  const hourlyDiff = monthlyShortage / monthlyBaseHours;
   const annualShortage = monthlyShortage * 12;
 
   return { actualHourly, isViolation, hourlyDiff, monthlyShortage, annualShortage, monthlyBaseHours };
@@ -51,7 +51,7 @@ function calculateFromHourly(hourlyWage: number): WageCheckResult {
 export default function MinimumWageCheckPage() {
   const [mode, setMode] = useState<'monthly' | 'hourly'>('monthly');
   const [monthlySalary, setMonthlySalary] = useState('');
-  const [weeklyHours, setWeeklyHours] = useState(40);
+  const [monthlyHours, setMonthlyHours] = useState(209);
   const [hourlyWage, setHourlyWage] = useState('');
   const [result, setResult] = useState<WageCheckResult | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -70,7 +70,7 @@ export default function MinimumWageCheckPage() {
 
     if (mode === 'monthly') {
       const val = parseInt(monthlySalary.replace(/,/g, ''), 10);
-      if (!val || val <= 0) {
+      if (!Number.isSafeInteger(val) || val <= 0) {
         setError('임금을 입력해주세요.');
         setResult(null);
         return;
@@ -78,10 +78,10 @@ export default function MinimumWageCheckPage() {
       if (val > 100000000) {
         setWarning('월 급여가 1억원을 초과합니다. 확인해주세요.');
       }
-      setResult(calculateFromMonthly(val, weeklyHours));
+      setResult(calculateFromMonthly(val, monthlyHours));
     } else {
       const val = parseInt(hourlyWage.replace(/,/g, ''), 10);
-      if (!val || val <= 0) {
+      if (!Number.isSafeInteger(val) || val <= 0) {
         setError('임금을 입력해주세요.');
         setResult(null);
         return;
@@ -98,8 +98,16 @@ export default function MinimumWageCheckPage() {
   };
 
   return (
-    <CalculatorLayout tool={tool} category={category}>
-      <div className="premium-card p-6 mb-4">
+    <CalculatorLayout tool={tool} category={category} onExample={(i) => {
+      setMode(i === 0 ? 'monthly' : 'hourly');
+      setMonthlySalary(i === 0 ? '2156879' : '');
+      setHourlyWage(i === 0 ? '' : '10200');
+      setMonthlyHours(209);
+      setResult(null);
+      setError(null);
+      setWarning(null);
+    }}>
+      <div className="premium-card p-6 mb-4" onChange={() => { setResult(null); setError(null); setWarning(null); }}>
         <h2 className="text-lg font-semibold text-slate-900 mb-4">계산 정보 입력</h2>
 
         {/* Tab toggle */}
@@ -141,23 +149,23 @@ export default function MinimumWageCheckPage() {
                 className="w-full bg-white border border-slate-200 rounded-lg px-4 py-3 text-slate-900 focus:border-teal-700 focus:outline-none glassmorphism glass-panel"
               />
               <p className="text-xs text-gray-500 mt-1">
-                최저임금 산입 임금 기준 (기본급+고정수당, 식대/교통비 월 20만원 초과분 제외)
+                매월 정기적으로 현금으로 지급하는 식대·교통비는 임금에 해당하면 포함합니다. 실비 정산이나 연장·야간·휴일 근로 대가는 구분하세요.
               </p>
             </div>
 
             <div className="mb-6">
-              <label className="block text-sm text-slate-600 mb-2">1주 소정근로시간</label>
-              <div className="flex gap-4">
+              <label className="block text-sm text-slate-600 mb-2">월 최저임금 적용기준 시간</label>
+              <div className="flex flex-col gap-2">
                 {[
-                  { value: 40, label: '40시간제 (월 209시간)' },
-                  { value: 44, label: '44시간제 (월 226시간)' },
+                  { value: 209, label: '209시간 (주 40시간·주휴 8시간)' },
+                  { value: 226, label: '226시간 (별도 기준 확인 시)' },
                 ].map(opt => (
                   <label key={opt.value} className="flex items-center gap-2 cursor-pointer">
                     <input
                       type="radio"
-                      name="weeklyHours"
-                      checked={weeklyHours === opt.value}
-                      onChange={() => setWeeklyHours(opt.value)}
+                      name="monthlyHours"
+                      checked={monthlyHours === opt.value}
+                      onChange={() => setMonthlyHours(opt.value)}
                       className="accent-[#f59e0b]"
                     />
                     <span className="text-sm text-slate-600">{opt.label}</span>
@@ -186,6 +194,7 @@ export default function MinimumWageCheckPage() {
         {warning && <p className="text-orange-500 text-sm mb-3">{warning}</p>}
 
         <button
+          data-calculate
           onClick={handleCalculate}
           className="w-full py-3 rounded-lg font-semibold text-white transition-opacity hover:opacity-90"
           style={{ backgroundColor: category.color }}
@@ -202,7 +211,7 @@ export default function MinimumWageCheckPage() {
             <span
               className={`inline-block px-3 py-1 rounded-full text-sm font-semibold ${result.isViolation ? 'bg-red-50 text-red-600' : 'bg-green-50 text-green-600'}`}
             >
-              {result.isViolation ? '최저임금 위반' : '준수 (적법)'}
+              {result.isViolation ? '입력액이 기준 미달' : '입력액이 기준 이상'}
             </span>
           </div>
 
@@ -228,11 +237,11 @@ export default function MinimumWageCheckPage() {
                 <p className="text-lg font-semibold text-red-600">{formatNumber(result.hourlyDiff)}원</p>
               </div>
               <div>
-                <p className="text-sm text-slate-600 mb-1">월 미지급 금액</p>
+                <p className="text-sm text-slate-600 mb-1">월 부족액</p>
                 <p className="text-lg font-semibold text-red-600">{formatNumber(result.monthlyShortage)}원</p>
               </div>
               <div>
-                <p className="text-sm text-slate-600 mb-1">연간 미지급 금액</p>
+                <p className="text-sm text-slate-600 mb-1">같은 조건이 12개월간 계속될 때의 부족액</p>
                 <p className="text-lg font-semibold text-red-600">{formatNumber(result.annualShortage)}원</p>
               </div>
             </div>
@@ -246,14 +255,14 @@ export default function MinimumWageCheckPage() {
   : `실제 시급: ${formatNumber(result.actualHourly)}원\nvs 최저임금: ${formatNumber(MINIMUM_WAGE_2026)}원\n차액: ${formatNumber(result.hourlyDiff)}원`}
             </pre>
             <p className="text-xs text-gray-500 mt-3">
-              법적 근거: 최저임금법 제6조, 2026년 최저임금 고시 (10,320원/시간, 고용노동부 고시 제2025-38호)
+              최저임금법 제6조와 2026년 고시 시급 10,320원을 적용했습니다. 환산 시급은 소수 셋째 자리까지 표시합니다.
             </p>
           </div>
 
           {result.isViolation && (
             <div className="mt-4 pt-4 border-t border-slate-200">
               <p className="text-xs text-gray-500">
-                최저임금 위반 사업주: 3년 이하 징역 또는 2,000만원 이하 벌금 (최저임금법 제28조)
+                월급으로 비교하면 시급의 소수점 표시와 관계없이 월 기준액에서 월급을 직접 뺍니다. 수습 감액 등 별도 기준 적용 여부를 확인하세요.
               </p>
             </div>
           )}

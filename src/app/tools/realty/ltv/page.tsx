@@ -71,13 +71,24 @@ export default function LtvPage() {
   };
 
   return (
-    <CalculatorLayout tool={tool} category={category}>
-      <div className="premium-card p-6 mb-4">
+    <CalculatorLayout
+      tool={tool}
+      category={category}
+      onExample={(i) => {
+        setHousePrice(i === 0 ? '500000000' : '450000000');
+        setLoanAmount('300000000');
+        setRatio('60');
+        setResult(null);
+        setError(null);
+        setWarning(null);
+      }}
+    >
+      <div className="premium-card p-6 mb-4" onChange={() => { setResult(null); setError(null); setWarning(null); }}>
         <h2 className="text-lg font-semibold text-slate-900 mb-4">계산 정보 입력</h2>
 
         <div className="mb-4">
-          <label className="block text-sm text-slate-600 mb-2">주택 담보 평가액 (원) <span className="text-red-500">*</span></label>
-          <input
+          <label htmlFor="ltv-price" className="block text-sm text-slate-600 mb-2">주택 담보 평가액 (원) <span className="text-red-500">*</span></label>
+          <input id="ltv-price"
             type="text"
             inputMode="numeric"
             value={housePrice ? parseInt(housePrice).toLocaleString('ko-KR') : ''}
@@ -93,8 +104,8 @@ export default function LtvPage() {
         </div>
 
         <div className="mb-4">
-          <label className="block text-sm text-slate-600 mb-2">대출 희망 금액 (원) <span className="text-red-500">*</span></label>
-          <input
+          <label htmlFor="ltv-loan" className="block text-sm text-slate-600 mb-2">대출 희망 금액 (원) <span className="text-red-500">*</span></label>
+          <input id="ltv-loan"
             type="text"
             inputMode="numeric"
             value={loanAmount ? parseInt(loanAmount).toLocaleString('ko-KR') : ''}
@@ -117,9 +128,10 @@ export default function LtvPage() {
           <p className="mt-2 text-xs text-slate-600">지역과 대출 조건에 따라 달라지는 비율입니다. 계산 결과는 승인 여부를 뜻하지 않습니다.</p>
         </div>
 
-        {error && <p className="text-red-500 text-sm mb-3">{error}</p>}
-        {warning && <p className="text-orange-500 text-sm mb-3">{warning}</p>}
+        {error && <p role="alert" className="text-red-700 text-sm mb-3">{error}</p>}
+        {warning && <p role="status" className="text-amber-800 text-sm mb-3">{warning}</p>}
         <button
+          data-calculate
           onClick={handleCalculate}
           className="w-full py-3 rounded-lg font-semibold text-white transition-opacity hover:opacity-90"
           style={{ backgroundColor: category.color }}

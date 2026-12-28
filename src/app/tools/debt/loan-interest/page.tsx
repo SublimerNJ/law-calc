@@ -10,9 +10,9 @@ const category = CATEGORIES.find(c => c.id === 'debt')!;
 
 function calculateLoanInterest(principal: number, agreedRatePercent: number, days: number) {
   const effectiveRate = Math.min(agreedRatePercent, 20);
-  const interest = Math.floor(principal * (effectiveRate / 100) * (days / 365));
+  const interest = Math.floor(principal * effectiveRate * days / 36_500);
   const excessInterest = agreedRatePercent > 20
-    ? Math.floor(principal * ((agreedRatePercent - 20) / 100) * (days / 365))
+    ? Math.floor(principal * (agreedRatePercent - 20) * days / 36_500)
     : 0;
   return { interest, effectiveRate, excessInterest, isExceeded: agreedRatePercent > 20 };
 }
@@ -38,7 +38,7 @@ export default function LoanInterestPage() {
     setError(null);
     setWarning(null);
     const p = parseInt(principal, 10);
-    const r = parseFloat(rate);
+    const r = Number(rate);
     const d = Number(days);
 
     if (!principal || !Number.isSafeInteger(p) || p < 100_000) {
@@ -47,7 +47,7 @@ export default function LoanInterestPage() {
       return;
     }
 
-    if (!rate || rate.trim() === '' || isNaN(r)) {
+    if (!rate || rate.trim() === '' || !Number.isFinite(r)) {
       setError('약정 이율을 입력해주세요.');
       setResult(null);
       return;
@@ -73,8 +73,15 @@ export default function LoanInterestPage() {
   };
 
   return (
-    <CalculatorLayout tool={tool} category={category}>
-      <div className="premium-card p-6 mb-4">
+    <CalculatorLayout tool={tool} category={category} onExample={(i) => {
+      setPrincipal(i === 0 ? '3650000' : '1000000');
+      setRate(i === 0 ? '10' : '24');
+      setDays(i === 0 ? '90' : '365');
+      setResult(null);
+      setError(null);
+      setWarning(null);
+    }}>
+      <div className="premium-card p-6 mb-4" onChange={() => { setResult(null); setWarning(null); setError(null); }}>
         <h2 className="text-lg font-semibold text-slate-900 mb-4">계산 정보 입력</h2>
 
         <div className="mb-4">
@@ -126,6 +133,7 @@ export default function LoanInterestPage() {
         {warning && <p className="text-orange-500 text-sm mb-3">{warning}</p>}
 
         <button
+          data-calculate
           onClick={handleCalculate}
           className="w-full py-3 rounded-lg font-semibold text-white transition-opacity hover:opacity-90"
           style={{ backgroundColor: category.color }}
@@ -186,10 +194,10 @@ export default function LoanInterestPage() {
           </div>
           <div className="mt-3 pt-3 border-t border-slate-200">
             <p className="text-xs text-gray-500">
-              법적 근거: 이자제한법 제2조 제1항(최고이자율 연 20%), 제2조 제3항(초과이자 무효), 제3조(선이자 공제 시 원금 산입)
+              법적 근거: 이자제한법 제2조와 최고이자율에 관한 규정(연 20%), 이자제한법 제3조(이자의 사전공제)
             </p>
             <p className="text-xs text-gray-500 mt-1">
-              ※ 대부업자는 대부업 등의 등록 및 금융이용자 보호에 관한 법률 제8조(최고금리 연 20%) 동일 적용
+              이 계산은 개인 간 대여를 전제로 합니다. 대부업자와의 거래는 해당 법률의 적용 범위를 따로 확인하세요.
             </p>
           </div>
         </div>
@@ -201,7 +209,7 @@ export default function LoanInterestPage() {
         <ol className="space-y-3">
           {[
             { color: '#06b6d4', text: '이자제한법 제2조 제3항: 초과 이자 약정은 초과 부분 무효 (연 20% 상한)' },
-            { color: '#3b82f6', text: '이자제한법 제3조: 선이자 공제 시 공제액은 원금에서 제한 (실제 수령액이 원금)' },
+            { color: '#3b82f6', text: '선이자 공제액 중 실제 수령액을 기준으로 계산한 최고이자를 넘는 부분은 원금에 충당됩니다.' },
             { color: '#f59e0b', text: '초과 지급한 이자는 원금에 충당, 원금 완제 후 반환 청구 가능' },
             { color: '#ef4444', text: '대부업자는 대부업법 제8조 위반 시 금융감독원 신고 가능' },
           ].map((item, i) => (

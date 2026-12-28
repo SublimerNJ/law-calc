@@ -104,7 +104,16 @@ export default function LawsuitCostPage() {
   const displayAmount = amount ? parseInt(amount, 10).toLocaleString('ko-KR') : '';
 
   return (
-    <CalculatorLayout tool={tool} category={category}>
+    <CalculatorLayout tool={tool} category={category} onExample={(i) => {
+      setAmount(i ? '30000001' : '20000000');
+      setPlaintiffCount('1');
+      setDefendantCount('1');
+      setLevel(1);
+      setFilingMethod(i ? 'offline' : 'ecourt');
+      setResult(null);
+      setError('');
+      setWarning('');
+    }}>
       <div className="premium-card p-6 mb-4" onChange={() => { setResult(null); setError(''); setWarning(''); }}>
         <h2 className="text-lg font-semibold text-slate-900 mb-4">계산 정보 입력</h2>
 
@@ -206,7 +215,7 @@ export default function LawsuitCostPage() {
           </div>
         )}
 
-        <button
+        <button data-calculate
           onClick={handleCalculate}
           className="w-full py-3 rounded-lg font-semibold text-white transition-opacity hover:opacity-90"
           style={{ backgroundColor: category.color }}

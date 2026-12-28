@@ -80,6 +80,7 @@ export default function YearEndTaxPage() {
     educationCredit: number;
     donationCredit: number;
     rentCredit: number;
+    standardCredit: number;
     totalCredit: number;
     finalTax: number;
     withheld: number;
@@ -167,7 +168,9 @@ export default function YearEndTaxPage() {
       rentCredit = Math.floor(cappedRent * rate);
     }
 
-    const totalCredit = earnedCredit + childCredit + medicalCredit + educationCredit + donationCredit + rentCredit;
+    const specialCredits = medicalCredit + educationCredit + donationCredit + rentCredit;
+    const standardCredit = health === 0 && specialCredits === 0 ? 130_000 : 0;
+    const totalCredit = earnedCredit + childCredit + specialCredits + standardCredit;
     const finalTax = Math.max(0, computedTax - totalCredit);
     const refund = withheld - finalTax;
 
@@ -187,6 +190,7 @@ export default function YearEndTaxPage() {
       educationCredit,
       donationCredit,
       rentCredit,
+      standardCredit,
       totalCredit,
       finalTax,
       withheld,
@@ -198,7 +202,28 @@ export default function YearEndTaxPage() {
   const labelClass = 'block text-sm text-slate-600 mb-1';
 
   return (
-    <CalculatorLayout tool={tool} category={category}>
+    <CalculatorLayout
+      tool={tool}
+      category={category}
+      onExample={(i) => {
+        setGrossPay('40000000');
+        setWithheldTax('0');
+        setDependents('1');
+        setCardChildren('0');
+        setCreditCardUsage('10000000');
+        setDebitCardUsage(i === 0 ? '0' : '1000000');
+        setPensionPaid('0');
+        setHealthInsurance('0');
+        setMedicalExpense('0');
+        setEducationExpense('0');
+        setDonation('0');
+        setRentPaid('0');
+        setCreditChildren('0');
+        setResult(null);
+        setError(null);
+        setWarning(null);
+      }}
+    >
       <div className="space-y-4" onChange={() => { setResult(null); setError(null); setWarning(null); }}>
         {/* 소득 */}
         <div className="premium-card p-6">
@@ -266,6 +291,7 @@ export default function YearEndTaxPage() {
             </div>
             <div>
               <label htmlFor="year-rentPaid" className={labelClass}>공제 대상 월세 (12개월 납부 가정, 월액)</label>
+              <p className="mb-1 text-xs leading-relaxed text-zinc-600">근로소득만 있고 주택 등 공제 요건을 갖춘 경우를 가정합니다. 다른 소득이나 월세 변동이 있다면 월세 세액공제 계산기에서 확인하세요.</p>
               <input id="year-rentPaid" type="text" inputMode="numeric" className={inputClass} placeholder="0" value={rentPaid} onChange={e => setRentPaid(e.target.value.replaceAll(',', ''))} />
             </div>
             <div>
@@ -274,13 +300,15 @@ export default function YearEndTaxPage() {
               <p className="mt-1 text-xs leading-relaxed text-zinc-600">2026년에는 기본공제 대상 자녀·손자녀 중 2016년생과 그 이전 출생자만 셉니다. 2017년생은 경과규정에서 제외됩니다.</p>
             </div>
           </div>
-          <p className="mt-4 text-xs leading-relaxed text-zinc-600">의료비는 연 700만 원 한도가 있는 일반 의료비만 입력하세요. 본인·65세 이상 등 한도 예외, 난임 시술비와 표준세액공제 비교는 반영하지 않습니다.</p>
+          <p className="mt-4 text-xs leading-relaxed text-zinc-600">의료비는 연 700만 원 한도가 있는 일반 의료비만 입력하세요. 본인·65세 이상 등 한도 예외와 난임 시술비는 반영하지 않습니다.</p>
+          <p className="mt-2 text-xs leading-relaxed text-zinc-600">건강보험료 공제와 의료비·교육비·기부금·월세 세액공제액이 모두 0원이면 표준세액공제 13만 원을 적용합니다. 두 방식 중 더 유리한 쪽은 자동 선택하지 않습니다.</p>
         </div>
 
         {error && <p role="alert" className="text-red-700 text-sm mb-3">{error}</p>}
         {warning && <p className="text-orange-500 text-sm mb-3">{warning}</p>}
 
         <button
+          data-calculate
           onClick={handleCalculate}
           className="w-full py-3 rounded-xl font-semibold text-slate-900 transition-all"
           style={{ backgroundColor: category.color }}
@@ -353,6 +381,10 @@ export default function YearEndTaxPage() {
                 <span className="text-slate-900">{formatNumber(result.rentCredit)}원</span>
               </div>
               <div className="flex justify-between text-slate-600">
+                <span>(-) 표준세액공제</span>
+                <span className="text-slate-900">{formatNumber(result.standardCredit)}원</span>
+              </div>
+              <div className="flex justify-between text-slate-600">
                 <span>세액공제 합계</span>
                 <span className="text-slate-900">{formatNumber(result.totalCredit)}원</span>
               </div>
@@ -372,7 +404,7 @@ export default function YearEndTaxPage() {
                 {result.refund >= 0 ? '예상 환급액' : '추가 납부액'}
               </p>
               <p className={`text-3xl font-bold ${result.refund >= 0 ? 'text-emerald-600' : 'text-red-600'}`}>
-                {result.refund >= 0 ? '+' : ''}{formatNumber(result.refund)}원
+                {formatNumber(Math.abs(result.refund))}원
               </p>
             </div>
 
@@ -395,6 +427,7 @@ export default function YearEndTaxPage() {
     교육비세액공제  ${formatNumber(result.educationCredit)}원
     기부금세액공제  ${formatNumber(result.donationCredit)}원
     월세세액공제    ${formatNumber(result.rentCredit)}원
+    표준세액공제    ${formatNumber(result.standardCredit)}원
 ────────────────────────────────
 결정세액            ${formatNumber(result.finalTax)}원
 (-) 기납부세액      ${formatNumber(result.withheld)}원

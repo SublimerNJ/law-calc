@@ -23,7 +23,11 @@ export default function OvertimePayPage() {
   }
 
   return (
-    <CalculatorLayout tool={tool} category={category}>
+    <CalculatorLayout tool={tool} category={category} onExample={(i) => {
+      update(i === 0
+        ? { ...empty, monthlyWage: '2,508,000', overtime: '2', night: '1' }
+        : { ...empty, monthlyWage: '2,508,000', night: '2', holidays: ['10'] });
+    }}>
       <form className="space-y-5 text-sm text-zinc-800" onSubmit={event => {
         event.preventDefault();
         setResult(calculateOvertimePay({
@@ -91,7 +95,7 @@ export default function OvertimePayPage() {
           })}>휴일 10시간 중 야간 2시간 예시 넣기</button>
           <button type="button" className="py-1 text-zinc-600 underline" onClick={() => update(empty)}>초기화</button>
         </div>
-        <button type="submit" className="w-full rounded-lg bg-teal-800 py-3 text-base font-semibold text-white hover:bg-teal-900">수당 계산하기</button>
+        <button type="submit" data-calculate className="w-full rounded-lg bg-teal-800 py-3 text-base font-semibold text-white hover:bg-teal-900">수당 계산하기</button>
       </form>
       {result?.error && <p role="alert" className="mt-4 text-sm text-red-700">{result.error}</p>}
       {result?.total !== undefined && (

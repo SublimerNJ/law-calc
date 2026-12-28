@@ -1,3 +1,4 @@
+import { plans } from '@/lib/plans';
 import { casebook } from '@/lib/cases/casebook';
 import { guides } from '@/lib/guides';
 import { MetadataRoute } from 'next';
@@ -73,6 +74,9 @@ export default function sitemap(): MetadataRoute.Sitemap {
       ...guides.map((g) => '/guides/' + g.id),
       '/cases',
       '/compare',
+      '/plan',
+      '/plan/timeline',
+      ...plans.map(p => '/plan/' + p.id),
       ...casebook.map((c) => '/cases/' + c.slug),
     ].map((path) => ({
       url: BASE_URL + path,

@@ -18,7 +18,13 @@ export default function DrunkDrivingPage() {
   const value = Number(bac);
 
   return (
-    <CalculatorLayout tool={tool} category={category}>
+    <CalculatorLayout tool={tool} category={category} onExample={(i) => {
+      setBac(i === 0 ? '0.080' : '0.060');
+      setHistory(i === 0 ? 'none' : 'repeat');
+      setInjury(false);
+      setDamage(false);
+      setShow(false);
+    }}>
       <form className="space-y-5 text-sm text-slate-800" onChange={() => setShow(false)}
         onSubmit={e => { e.preventDefault(); setShow(true); }}>
         <label className="block">
@@ -42,7 +48,7 @@ export default function DrunkDrivingPage() {
           </select>
           <span className="mt-2 block text-xs text-slate-600">자동차 운전 시 도로교통법 제44조 제1항·제2항·제5항의 음주운전, 측정거부, 측정방해 전력을 확인하세요.</span>
         </label>
-        <button className="w-full rounded-lg bg-teal-800 py-3 font-semibold text-white">처벌 기준 확인하기</button>
+        <button data-calculate type="submit" className="w-full rounded-lg bg-teal-800 py-3 font-semibold text-white">처벌 기준 확인하기</button>
       </form>
       {show && (
         <section aria-live="polite" className="mt-5 space-y-3 rounded-xl bg-slate-50 p-4 text-sm leading-relaxed">
@@ -52,10 +58,11 @@ export default function DrunkDrivingPage() {
               {history !== 'repeat' && <p><strong>일반 법정형</strong><br />{alcoholPenalty(value, false)}</p>}
               {history !== 'none' && <p><strong>10년 내 재위반 법정형</strong><br />{alcoholPenalty(value, true)}</p>}
               <p><strong>면허 처분</strong><br />
-                {injury || value >= 0.08
+                {injury || value >= 0.08 || history === 'repeat'
                   ? '면허취소 기준에 해당합니다.'
-                  : '첫 위반이라면 면허정지 기준(벌점 100점)에 해당합니다. 이전 위반이 있으면 별표 28의 취소 사유도 확인하세요.'}
+                  : '첫 위반이라면 면허정지 기준(벌점 100점)에 해당합니다. 이전 위반이 있으면 도로교통법 제93조 제1항 제2호의 취소 사유도 확인하세요.'}
               </p>
+              <p>면허 처분에는 이전 음주운전·측정거부·측정방해 전력을 별도로 확인합니다. 형사 가중의 10년 기준만으로 면허 처분을 판단할 수 없습니다.</p>
             </>
           )}
           {(injury || damage) && <p>사고 피해가 있는 경우 추가 적용 법률은 사고 경위와 피해 자료를 따로 검토해야 합니다. 위 표시는 음주운전 수치만 반영합니다.</p>}

@@ -125,8 +125,16 @@ export default function DamagesGeneralPage() {
   };
 
   return (
-    <CalculatorLayout tool={tool} category={category}>
-      <section className="premium-card p-6 mb-4">
+    <CalculatorLayout tool={tool} category={category} onExample={(i) => {
+      setAmounts(i === 0
+        ? { treatmentCost: '1500000', repairCost: '2000000', lostIncome: '3000000', otherPropertyDamage: '500000' }
+        : { treatmentCost: '301', repairCost: '', lostIncome: '', otherPropertyDamage: '' });
+      setFaultRatio(i === 0 ? '20' : '33.3');
+      setResult(null);
+      setError(null);
+      setWarning(null);
+    }}>
+      <section className="premium-card p-6 mb-4" onChange={() => { setResult(null); setWarning(null); setError(null); }}>
         <h2 className="text-lg font-semibold text-slate-900 mb-2">자료별 손해 입력</h2>
         <p className="text-sm text-slate-600 leading-relaxed mb-4">
           손해액을 한 덩어리로 추정하지 않고, 자료로 확인할 수 있는 항목을 나눠 입력합니다.
@@ -179,6 +187,7 @@ export default function DamagesGeneralPage() {
         {warning && <p className="text-orange-500 text-sm mb-3">{warning}</p>}
 
         <button
+          data-calculate
           type="button"
           onClick={handleCalculate}
           className="w-full py-3 rounded-lg font-semibold text-white transition-opacity hover:opacity-90"
@@ -189,9 +198,9 @@ export default function DamagesGeneralPage() {
       </section>
 
       <section className="premium-card p-6 mb-4">
-        <h2 className="text-lg font-semibold text-slate-900 mb-3">같은 함수로 계산한 검산 예시</h2>
+        <h2 className="text-lg font-semibold text-slate-900 mb-3">손해 700만 원에 과실 20%를 적용한 예시</h2>
         <p className="text-sm text-slate-600 leading-relaxed mb-4">
-          아래 숫자는 설명에 적어 둔 결과를 복사한 값이 아니라, 입력 화면과 같은 순수 계산 함수에 다시 넣어 렌더링합니다.
+          예를 들어 과실이 20%라면 확인된 손해액의 80%가 남습니다.
           네 항목 중 증빙이 있는 금액만 합산한 뒤 입력 과실비율을 적용하는 흐름을 확인하세요.
         </p>
         <div className="rounded-lg border border-slate-200 bg-slate-50 p-4 text-sm text-slate-700">
@@ -254,7 +263,7 @@ export default function DamagesGeneralPage() {
             <p className="text-xs font-semibold text-slate-600 mb-2">단계별 계산식</p>
             <pre className="text-xs font-mono text-slate-600 bg-white rounded p-2 whitespace-pre-wrap glassmorphism glass-panel">
 {`1단계: 자료로 확인된 손해 합계 = 치료비 + 수리비·복구비 + 일실이익 + 기타 확인액
-2단계: 과실상계 후 참고액 = 손해 합계 × (1 - 입력 과실비율)
+2단계: 과실상계 후 참고액 = 손해 합계 × (100 - 과실비율 숫자) ÷ 100
 ${formatNumber(result.documentedDamage)} × (1 - ${result.faultRatio}%) = ${formatNumber(result.adjustedDamage)}원`}
             </pre>
             <p className="text-xs text-gray-500 mt-3">

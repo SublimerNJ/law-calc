@@ -41,7 +41,17 @@ export default function InheritanceOrderPage() {
   };
 
   return (
-    <CalculatorLayout tool={tool} category={category}>
+    <CalculatorLayout tool={tool} category={category} onExample={(i) => {
+      setHasSpouse(!i);
+      setNumChildren(i ? 1 : 2);
+      setNumGrandchildren(i ? 2 : 0);
+      setNumParents(i ? 0 : 1);
+      setNumSiblings(0);
+      setHasExtended(false);
+      setResults(null);
+      setError('');
+      setWarning('');
+    }}>
       <div className="premium-card p-6 mb-4" onChange={() => { setResults(null); setError(''); setWarning(''); }}>
         <h2 className="text-lg font-semibold text-slate-900 mb-4">가족 구성 입력</h2>
         <p className="mb-4 text-sm text-slate-700">손자녀는 먼저 사망한 자녀가 1명이고 그 배우자가 대습하지 않는 경우만 입력하세요. 여러 자녀의 자녀가 함께 대습한다면 가계별로 따로 확인해야 합니다. 부모가 모두 사망했다면 조부모 등 선순위 직계존속도 확인하세요.</p>
@@ -129,7 +139,7 @@ export default function InheritanceOrderPage() {
         {error && <p role="alert" className="text-red-700 text-sm mb-3">{error}</p>}
         {warning && <p className="text-orange-500 text-sm mb-3">{warning}</p>}
 
-        <button
+        <button data-calculate
           onClick={handleDetermine}
           className="w-full py-3 rounded-lg font-semibold text-white transition-opacity hover:opacity-90"
           style={{ backgroundColor: category.color }}

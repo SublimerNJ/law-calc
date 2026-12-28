@@ -8,6 +8,7 @@ import Logo from '@/components/ui/Logo';
 import Search from '@/components/cases/Search';
 
 const links = [
+  ['/plan', '상황별 계산'],
   ['/tools', '전체 도구'],
   ['/compare', '비용 비교'],
   ['/cases', '판례 해설'],

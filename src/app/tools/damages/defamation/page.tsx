@@ -38,8 +38,15 @@ export default function DefamationPage() {
   };
 
   return (
-    <CalculatorLayout tool={tool} category={category}>
-      <div className="premium-card p-6 mb-4">
+    <CalculatorLayout tool={tool} category={category} onExample={(i) => {
+      setDefamationType(i === 0 ? 'fact' : 'false-fact');
+      setMediaType('online');
+      setVictimType('private');
+      setDuration(i === 0 ? '1' : '2');
+      setSeverity(i === 0 ? 'moderate' : 'severe');
+      setChecklist(null);
+    }}>
+      <div className="premium-card p-6 mb-4" onChange={() => setChecklist(null)}>
         <h2 className="text-lg font-semibold text-slate-900 mb-2">사안 점검 조건</h2>
         <p className="text-sm text-slate-600 leading-relaxed mb-4">
           명예훼손 손해배상액에는 사건별 판단이 필요한 요소가 많아 정액을 계산하지 않습니다. 아래 조건을 선택하면
@@ -126,6 +133,7 @@ export default function DefamationPage() {
         </div>
 
         <button
+          data-calculate
           type="button"
           onClick={handleReview}
           className="w-full py-3 rounded-lg font-semibold text-white transition-opacity hover:opacity-90"

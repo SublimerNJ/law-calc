@@ -37,19 +37,19 @@ export default function DepositReturnPage() {
 
     const depositVal = parseInt(deposit, 10);
     const daysVal = parseInt(days, 10);
-    const rateVal = parseFloat(rate);
+    const rateVal = Number(rate);
 
-    if (!deposit || isNaN(depositVal) || depositVal <= 0) {
+    if (!deposit || !Number.isSafeInteger(depositVal) || depositVal <= 0) {
       setError('보증금을 입력해주세요.');
       setResult(null);
       return;
     }
-    if (!days || isNaN(daysVal) || daysVal <= 0) {
+    if (!days || !Number.isSafeInteger(daysVal) || daysVal <= 0) {
       setError('반환 지연일수를 입력해주세요.');
       setResult(null);
       return;
     }
-    if (!rate || isNaN(rateVal) || rateVal <= 0) {
+    if (!/^\d*\.?\d*$/.test(rate) || !Number.isFinite(rateVal) || rateVal <= 0) {
       setError('연체이자율을 입력해주세요.');
       setResult(null);
       return;
@@ -59,7 +59,15 @@ export default function DepositReturnPage() {
       setWarning('보증금이 100억원을 초과합니다. 입력값을 확인해주세요.');
     }
 
-    const interest = Math.floor(depositVal * (rateVal / 100) * (daysVal / 365));
+    // 소수 금리도 원 단위 절사 직전까지 분수로 계산한다.
+    const [whole, fraction = ''] = rate.split('.');
+    const numerator = BigInt(depositVal) * BigInt(whole + fraction) * BigInt(daysVal);
+    const interest = Number(numerator / (BigInt(36_500) * BigInt('1' + '0'.repeat(fraction.length))));
+    if (!Number.isSafeInteger(depositVal + interest)) {
+      setError('합계가 계산 범위를 넘습니다. 보증금과 기간, 이율을 확인하세요.');
+      setResult(null);
+      return;
+    }
     setResult({
       deposit: depositVal,
       interest,
@@ -68,13 +76,24 @@ export default function DepositReturnPage() {
   };
 
   return (
-    <CalculatorLayout tool={tool} category={category}>
-      <div className="premium-card p-6 mb-4">
+    <CalculatorLayout
+      tool={tool}
+      category={category}
+      onExample={(i) => {
+        setDeposit(i === 0 ? '73000000' : '36500000');
+        setDays(i === 0 ? '20' : '10');
+        setRate('5');
+        setResult(null);
+        setError(null);
+        setWarning(null);
+      }}
+    >
+      <div className="premium-card p-6 mb-4" onChange={() => { setResult(null); setError(null); setWarning(null); }}>
         <h2 className="text-lg font-semibold text-slate-900 mb-4">계산 정보 입력</h2>
 
         <div className="mb-4">
-          <label className="block text-sm text-slate-600 mb-2">보증금 (원) *</label>
-          <input
+          <label htmlFor="deposit-return-deposit" className="block text-sm text-slate-600 mb-2">보증금 (원) *</label>
+          <input id="deposit-return-deposit"
             type="text"
             inputMode="numeric"
             value={deposit ? parseInt(deposit).toLocaleString('ko-KR') : ''}
@@ -90,8 +109,8 @@ export default function DepositReturnPage() {
         </div>
 
         <div className="mb-4">
-          <label className="block text-sm text-slate-600 mb-2">반환 지연일수 (일) *</label>
-          <input
+          <label htmlFor="deposit-return-days" className="block text-sm text-slate-600 mb-2">반환 지연일수 (일) *</label>
+          <input id="deposit-return-days"
             type="text"
             inputMode="numeric"
             value={days}
@@ -102,21 +121,22 @@ export default function DepositReturnPage() {
         </div>
 
         <div className="mb-6">
-          <label className="block text-sm text-slate-600 mb-2">연체이자율 (%) *</label>
-          <input
+          <label htmlFor="deposit-return-rate" className="block text-sm text-slate-600 mb-2">연체이자율 (%) *</label>
+          <input id="deposit-return-rate"
             type="text"
             inputMode="decimal"
             value={rate}
             onChange={e => setRate(e.target.value.replace(/[^0-9.]/g, ''))}
             className="w-full bg-white border border-slate-200 rounded-lg px-4 py-3 text-slate-900 focus:border-teal-700 focus:outline-none glassmorphism glass-panel"
           />
-          <p className="text-xs text-gray-500 mt-1">민법 제379조 법정이율: 연 5% (보증금 미반환 시)</p>
+          <p className="text-xs text-gray-500 mt-1">약정이나 다른 법률의 적용이 없을 때 민법상 연 5%를 가정합니다. 계약 종료와 주택 인도 또는 인도 제공 시점을 확인한 뒤 지연 일수를 입력하세요.</p>
         </div>
 
-        {error && <p className="text-red-500 text-sm mb-3">{error}</p>}
-        {warning && <p className="text-orange-500 text-sm mb-3">{warning}</p>}
+        {error && <p role="alert" className="text-red-700 text-sm mb-3">{error}</p>}
+        {warning && <p role="status" className="text-amber-800 text-sm mb-3">{warning}</p>}
 
         <button
+          data-calculate
           onClick={handleCalculate}
           className="w-full py-3 rounded-lg font-semibold text-white transition-opacity hover:opacity-90"
           style={{ backgroundColor: category.color }}
@@ -162,7 +182,7 @@ export default function DepositReturnPage() {
 
           <div className="mt-4 pt-4 border-t border-slate-200">
             <p className="text-xs text-gray-500">
-              법적 근거: 주택임대차보호법 제3조(대항력), 제3조의2(우선변제권) | 지연이자: 민법 제379조(법정이율 연 5%)
+              민법 제379조·제397조·제536조를 참고하세요. 집을 비운 뒤 임대인에게 알리지 않은 경우 인도 제공이 인정되지 않은 사례가 있습니다(대법원 2001다77697).
             </p>
           </div>
 
@@ -175,14 +195,14 @@ export default function DepositReturnPage() {
 
       {result !== null && (
         <div className="premium-card p-6">
-          <h2 className="text-lg font-semibold text-slate-900 mb-4">보증금 미반환 시 대응 절차</h2>
+          <h2 className="text-lg font-semibold text-slate-900 mb-4">보증금 반환을 위해 확인할 사항</h2>
           <div className="space-y-3">
             {[
-              { step: '1', title: '내용증명 발송', desc: '반환 요구 내용증명 우편 발송 (우체국)' },
-              { step: '2', title: '임차권등기명령', desc: '법원에 신청, 이사 후에도 대항력 유지 (비용 약 3~5만원)' },
-              { step: '3', title: '지급명령 신청', desc: '법원 독촉절차, 인지대 소송의 1/10 (2주 내 이의 없으면 확정)' },
-              { step: '4', title: '민사소송', desc: '지급명령 이의 시 소송 전환, 보증금 + 지연이자 청구' },
-              { step: '5', title: '강제집행', desc: '판결 확정 후 부동산 경매 또는 채권 압류' },
+              { step: '1', title: '통지 자료', desc: '계약 종료와 반환 요청을 언제 알렸는지 문자나 내용증명 등으로 확인하세요.' },
+              { step: '2', title: '임차권등기명령', desc: '기존 대항력과 우선변제권을 유지하려면 전출·이사 전에 등기부에서 임차권등기가 완료됐는지 확인하세요.' },
+              { step: '3', title: '지급명령 신청', desc: '채무자는 지급명령을 송달받은 날부터 2주 이내에 이의를 신청할 수 있습니다.' },
+              { step: '4', title: '민사소송', desc: '직접 소송을 내거나 지급명령에 적법한 이의가 제기되면 다툼이 있는 부분을 소송으로 판단받습니다.' },
+              { step: '5', title: '강제집행', desc: '확정판결이나 가집행 선고가 있는 판결 등 집행권원을 확인하고 압류할 재산을 파악하세요.' },
             ].map(item => (
               <div key={item.step} className="flex gap-3 items-start">
                 <span className="flex-shrink-0 w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold" style={{ backgroundColor: category.color, color: '#fff' }}>
@@ -197,7 +217,7 @@ export default function DepositReturnPage() {
           </div>
           <div className="mt-4 p-3 rounded-lg bg-white border border-slate-200 glassmorphism glass-panel">
             <p className="text-xs text-slate-600">
-              💡 <strong className="text-slate-600">전세보증금반환보증보험</strong>(HUG/SGI)에 가입한 경우, 보증기관에 직접 보증금을 청구할 수 있습니다.
+              <strong className="text-slate-600">전세보증금 반환보증</strong>에 가입했다면 보증기관에 청구 요건과 기한, 필요한 서류를 확인하세요.
             </p>
           </div>
         </div>

@@ -88,7 +88,16 @@ export default function PropertyDivisionPage() {
   };
 
   return (
-    <CalculatorLayout tool={tool} category={category}>
+    <CalculatorLayout tool={tool} category={category} onExample={(i) => {
+      setTotalAssets(i ? '400000000' : '500000000');
+      setClaimantAssets(i ? '250000000' : '100000000');
+      setOpponentAssets(i ? '150000000' : '400000000');
+      setContribution(i ? '50' : '40');
+      setMarriageYears('');
+      setResult(null);
+      setError('');
+      setWarning('');
+    }}>
       <div className="premium-card p-6 mb-4" onChange={() => { setResult(null); setError(''); setWarning(''); }}>
         <h2 className="text-lg font-semibold text-slate-900 mb-4">계산 정보 입력</h2>
 
@@ -170,7 +179,7 @@ export default function PropertyDivisionPage() {
         {error && <p role="alert" className="text-red-700 text-sm mb-3">{error}</p>}
         {warning && <p className="text-orange-500 text-sm mb-3">{warning}</p>}
 
-        <button
+        <button data-calculate
           onClick={handleCalculate}
           className="w-full py-3 rounded-lg font-semibold text-white transition-opacity hover:opacity-90"
           style={{ backgroundColor: category.color }}
@@ -206,10 +215,13 @@ export default function PropertyDivisionPage() {
             <p className="text-xs text-gray-500 mt-1">
               {result.paymentFromOpponent > 0
                 ? '청구인 취득 예상액에서 청구인 명의 재산을 뺀 금액'
-                : '청구인 명의 재산이 취득 예상액 이상이므로 추가 지급 없음'}
+                : '이미 보유한 재산과 목표액의 차이를 확인하세요.'}
             </p>
           </div>
 
+          {result.paymentToOpponent > 0 && (
+            <p className="mb-4 text-teal-900">반대로 청구인이 상대방에게 지급하는 것으로 가정한 차액은 {formatNumber(result.paymentToOpponent)}원입니다.</p>
+          )}
           {marriageYears && (
             <div className="mb-4">
               <p className="text-sm text-slate-600 mb-1">혼인기간 참고</p>

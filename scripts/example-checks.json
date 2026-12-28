@@ -1,0 +1,442 @@
+[
+  {
+    "slug": "attorney-fee",
+    "route": "/tools/court/attorney-fee",
+    "expected": [
+      "3,000,000",
+      "2,500,000"
+    ]
+  },
+  {
+    "slug": "lawsuit-cost",
+    "route": "/tools/court/lawsuit-cost",
+    "expected": [
+      "198,300",
+      "309,200"
+    ]
+  },
+  {
+    "slug": "payment-order",
+    "route": "/tools/court/payment-order",
+    "expected": [
+      "77,180",
+      "102,520"
+    ]
+  },
+  {
+    "slug": "civil-mediation",
+    "route": "/tools/court/civil-mediation",
+    "expected": [
+      "65,900",
+      "107,600"
+    ]
+  },
+  {
+    "slug": "family-court",
+    "route": "/tools/court/family-court",
+    "expected": [
+      "189,200",
+      "182,860"
+    ]
+  },
+  {
+    "slug": "alimony",
+    "route": "/tools/family/alimony",
+    "expected": [
+      "혼인기간은 8년",
+      "혼인기간은 5년"
+    ]
+  },
+  {
+    "slug": "child-support",
+    "route": "/tools/family/child-support",
+    "expected": [
+      "1,368,000",
+      "2,223,000"
+    ]
+  },
+  {
+    "slug": "property-division",
+    "route": "/tools/family/property-division",
+    "expected": [
+      "100,000,000",
+      "50,000,000"
+    ]
+  },
+  {
+    "slug": "inheritance-tax",
+    "route": "/tools/family/inheritance-tax",
+    "expected": [
+      "120,000,000",
+      "10,000,000"
+    ]
+  },
+  {
+    "slug": "forced-heirship",
+    "route": "/tools/family/forced-heirship",
+    "expected": [
+      "12,500,000",
+      "9,999,000"
+    ]
+  },
+  {
+    "slug": "inheritance-order",
+    "route": "/tools/family/inheritance-order",
+    "expected": [
+      "3/7",
+      "1/4"
+    ]
+  },
+  {
+    "slug": "severance-pay",
+    "route": "/tools/labor/severance-pay",
+    "expected": [
+      "3,600,000원",
+      "7,200,000원"
+    ]
+  },
+  {
+    "slug": "dismissal-notice",
+    "route": "/tools/labor/dismissal-notice",
+    "expected": [
+      "2,880,000원",
+      "3,600,000원"
+    ]
+  },
+  {
+    "slug": "annual-leave-pay",
+    "route": "/tools/labor/annual-leave-pay",
+    "expected": [
+      "288,000원",
+      "574,163원"
+    ]
+  },
+  {
+    "slug": "overtime-pay",
+    "route": "/tools/labor/overtime-pay",
+    "expected": [
+      "42,000원",
+      "204,000원"
+    ]
+  },
+  {
+    "slug": "weekly-holiday-pay",
+    "route": "/tools/labor/weekly-holiday-pay",
+    "expected": [
+      "36,000원",
+      "0원"
+    ]
+  },
+  {
+    "slug": "minimum-wage-check",
+    "route": "/tools/labor/minimum-wage-check",
+    "expected": [
+      "1원",
+      "25,080원"
+    ]
+  },
+  {
+    "slug": "unfair-dismissal",
+    "route": "/tools/labor/unfair-dismissal",
+    "expected": [
+      "18,000,000원",
+      "3,703,680원"
+    ]
+  },
+  {
+    "slug": "industrial-accident",
+    "route": "/tools/labor/industrial-accident",
+    "expected": [
+      "420,000원",
+      "35,640,000원"
+    ]
+  },
+  {
+    "slug": "maternity-leave",
+    "route": "/tools/labor/maternity-leave",
+    "expected": [
+      "7,200,000원",
+      "7,933,333원"
+    ]
+  },
+  {
+    "slug": "parental-leave",
+    "route": "/tools/labor/parental-leave",
+    "expected": [
+      "13,500,000원",
+      "2,400,000원"
+    ]
+  },
+  {
+    "slug": "unemployment-benefit",
+    "route": "/tools/labor/unemployment-benefit",
+    "expected": [
+      "9,907,200원",
+      "18,387,000원"
+    ]
+  },
+  {
+    "slug": "shutdown-allowance",
+    "route": "/tools/labor/shutdown-allowance",
+    "expected": [
+      "420,000원",
+      "300,000원"
+    ]
+  },
+  {
+    "slug": "capital-gains-tax",
+    "route": "/tools/tax/capital-gains-tax",
+    "expected": [
+      "과세표준 없음",
+      "100,000,000원"
+    ]
+  },
+  {
+    "slug": "comprehensive-income-tax",
+    "route": "/tools/tax/comprehensive-income-tax",
+    "expected": [
+      "840,000원",
+      "990,000원"
+    ]
+  },
+  {
+    "slug": "acquisition-tax",
+    "route": "/tools/tax/acquisition-tax",
+    "expected": [
+      "5,500,000원",
+      "6,500,000원"
+    ]
+  },
+  {
+    "slug": "comprehensive-property-tax",
+    "route": "/tools/tax/comprehensive-property-tax",
+    "expected": [
+      "종합부동산세가 부과되지 않습니다",
+      "900,000원"
+    ]
+  },
+  {
+    "slug": "registration-tax",
+    "route": "/tools/tax/registration-tax",
+    "expected": [
+      "240,000원",
+      "군 · 5종 정액"
+    ]
+  },
+  {
+    "slug": "vat",
+    "route": "/tools/tax/vat",
+    "expected": [
+      "10,000원",
+      "300,000원"
+    ]
+  },
+  {
+    "slug": "securities-tax",
+    "route": "/tools/tax/securities-tax",
+    "expected": [
+      "2,500원",
+      "10,000원"
+    ]
+  },
+  {
+    "slug": "year-end-tax",
+    "route": "/tools/tax/year-end-tax",
+    "expected": [
+      "27,250,000원",
+      "26,950,000원"
+    ]
+  },
+  {
+    "slug": "four-insurances",
+    "route": "/tools/tax/four-insurances",
+    "expected": [
+      "142,500원",
+      "313,025원"
+    ]
+  },
+  {
+    "slug": "rent-tax-credit",
+    "route": "/tools/tax/rent-tax-credit",
+    "expected": [
+      "612,000원",
+      "1,500,000원"
+    ]
+  },
+  {
+    "slug": "deposit-return",
+    "route": "/tools/realty/deposit-return",
+    "expected": [
+      "200,000원",
+      "50,000원"
+    ]
+  },
+  {
+    "slug": "rent-conversion",
+    "route": "/tools/realty/rent-conversion",
+    "expected": [
+      "525,000원",
+      "200,000,000원"
+    ]
+  },
+  {
+    "slug": "brokerage-fee",
+    "route": "/tools/realty/brokerage-fee",
+    "expected": [
+      "165,000원",
+      "1,200,000원"
+    ]
+  },
+  {
+    "slug": "subscription-score",
+    "route": "/tools/realty/subscription-score",
+    "expected": [
+      "37점 / 84점",
+      "32점 / 84점"
+    ]
+  },
+  {
+    "slug": "dsr",
+    "route": "/tools/realty/dsr",
+    "expected": [
+      "30%",
+      "24%"
+    ]
+  },
+  {
+    "slug": "ltv",
+    "route": "/tools/realty/ltv",
+    "expected": [
+      "60.0%",
+      "66.7%"
+    ]
+  },
+  {
+    "slug": "dti",
+    "route": "/tools/realty/dti",
+    "expected": [
+      "30.0%",
+      "31.0%"
+    ]
+  },
+  {
+    "slug": "accident-settlement",
+    "route": "/tools/traffic/accident-settlement",
+    "expected": [
+      "500,000원",
+      "180,000,000원"
+    ]
+  },
+  {
+    "slug": "drunk-driving",
+    "route": "/tools/traffic/drunk-driving",
+    "expected": [
+      "징역 1~2년 또는 벌금 500만~1,000만 원",
+      "징역 1~5년 또는 벌금 500만~2,000만 원"
+    ]
+  },
+  {
+    "slug": "fine-penalty",
+    "route": "/tools/traffic/fine-penalty",
+    "expected": [
+      "41,200원",
+      "73,780원"
+    ]
+  },
+  {
+    "slug": "bail",
+    "route": "/tools/traffic/bail",
+    "expected": [
+      "추가 확인이 필요한 항목 7개",
+      "추가 확인이 필요한 항목 6개"
+    ]
+  },
+  {
+    "slug": "late-payment",
+    "route": "/tools/debt/late-payment",
+    "expected": [
+      "3,665,000원",
+      "3,662,000원"
+    ]
+  },
+  {
+    "slug": "loan-interest",
+    "route": "/tools/debt/loan-interest",
+    "expected": [
+      "90,000원",
+      "200,000원"
+    ]
+  },
+  {
+    "slug": "unjust-enrichment",
+    "route": "/tools/debt/unjust-enrichment",
+    "expected": [
+      "3,660,000원",
+      "800,000원"
+    ]
+  },
+  {
+    "slug": "damages-general",
+    "route": "/tools/damages/damages-general",
+    "expected": [
+      "5,600,000원",
+      "200원"
+    ]
+  },
+  {
+    "slug": "defamation",
+    "route": "/tools/damages/defamation",
+    "expected": [
+      "입력한 기간은 1개월입니다",
+      "입력한 기간은 2개월입니다"
+    ]
+  },
+  {
+    "slug": "medical-malpractice",
+    "route": "/tools/damages/medical-malpractice",
+    "expected": [
+      "10,800,000원",
+      "1,000,000원"
+    ]
+  },
+  {
+    "slug": "lost-income",
+    "route": "/tools/damages/lost-income",
+    "expected": [
+      "15,967,930원",
+      "104,946,705원"
+    ]
+  },
+  {
+    "slug": "statute-of-limitations",
+    "route": "/tools/misc/statute-of-limitations",
+    "expected": [
+      "2026년 12월 16일 수요일",
+      "2026년 12월 15일 화요일"
+    ]
+  },
+  {
+    "slug": "public-defender",
+    "route": "/tools/misc/public-defender",
+    "expected": [
+      "형사소송법 제33조 제1항 제3호",
+      "형사소송법 제33조 제2항"
+    ]
+  },
+  {
+    "slug": "legal-aid",
+    "route": "/tools/misc/legal-aid",
+    "expected": [
+      "249,115원 낮습니다",
+      "301,205원 높습니다"
+    ]
+  },
+  {
+    "slug": "certified-letter",
+    "route": "/tools/misc/certified-letter",
+    "expected": [
+      "임대차보증금 잔액 반환 요청",
+      "물품대금 정산 내역 회신 요청"
+    ]
+  }
+]

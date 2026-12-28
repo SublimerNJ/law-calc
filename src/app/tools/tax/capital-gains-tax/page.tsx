@@ -31,11 +31,9 @@ const exampleResult = calculateCapitalGains(singleHomeExample);
 
 export default function CapitalGainsTaxPage() {
   return (
-    <CalculatorLayout tool={tool} category={category}>
-      <Suspense fallback={<CapitalGainsForm showExample={false} />}>
-        <LinkedForm />
-      </Suspense>
-    </CalculatorLayout>
+    <Suspense fallback={<CapitalGainsForm showExample={false} />}>
+      <LinkedForm />
+    </Suspense>
   );
 }
 
@@ -74,14 +72,23 @@ function CapitalGainsForm({ showExample }: { showExample: boolean }) {
   }
 
   return (
-    <>
+    <CalculatorLayout
+      tool={tool}
+      category={category}
+      onExample={(i) => {
+        change(i === 0 ? {
+          ...blank, assetType: 'commercial', acquisitionPrice: '100,000,000', transferPrice: '102,000,000',
+          expenses: '0', acquisitionDate: '2024-01-01', transferDate: '2026-07-01',
+        } : { ...example, acquisitionPrice: '1,000,000,000', expenses: '0' });
+      }}
+    >
       <form onSubmit={calculate} className="premium-card space-y-5 p-5 mb-5">
         <div className="rounded-xl border border-stone-200 bg-stone-50 p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="font-semibold text-stone-900">15억 원에 판 1주택 사례</h2>
-            <button type="button" onClick={() => { setFields(example); setResult(exampleResult); setError(''); }}
+            <button type="button" onClick={() => change(example)}
               className="rounded-lg border border-teal-700 bg-white px-3 py-2.5 text-sm font-medium text-teal-800 hover:bg-teal-50">
-              예시 불러오기
+              가이드 사례 입력
             </button>
           </div>
           <p className="mt-2 text-sm leading-6 text-stone-700">
@@ -179,7 +186,7 @@ function CapitalGainsForm({ showExample }: { showExample: boolean }) {
         )}
         {error && <p role="alert" className="text-red-800 text-sm">{error}</p>}
         <div className="flex gap-3">
-          <button type="submit" className="grow py-3 rounded-lg font-semibold bg-teal-800 text-white hover:bg-teal-900">
+          <button type="submit" data-calculate className="grow py-3 rounded-lg font-semibold bg-teal-800 text-white hover:bg-teal-900">
             계산하기
           </button>
           <button type="button" onClick={() => change(blank)} className="rounded-lg border border-stone-300 px-4 text-sm">
@@ -236,6 +243,6 @@ function CapitalGainsForm({ showExample }: { showExample: boolean }) {
         </section>
       )}
       {result?.totalTax !== undefined && <ActionInsight calculatorId="capital-gains-tax" amount={result.totalTax} />}
-    </>
+    </CalculatorLayout>
   );
 }
