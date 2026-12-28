@@ -1,5 +1,6 @@
 'use client';
 
+import { ActionInsight } from '@/components/ui/ActionInsight';
 import Link from 'next/link';
 import { useState, type ChangeEvent } from 'react';
 import CalculatorLayout from '@/components/ui/CalculatorLayout';
@@ -326,6 +327,7 @@ ${formatNumber(result.documentedDamage)} × (1 - ${result.faultRatio}%) = ${form
           </Link>
         </div>
       </section>
+      {result && <ActionInsight calculatorId="damages-general" />}
     </CalculatorLayout>
   );
 }

@@ -8,7 +8,7 @@ export const metadata: Metadata = {
 
 export default function TermsPage() {
   return (
-    <main className="max-w-4xl mx-auto px-4 py-24 sm:py-32">
+    <article className="wrap section-pad info-page">
       <div className="mb-12 border-b border-slate-200 pb-8">
         <h1 className="text-3xl font-bold text-slate-900 mb-4">이용약관 (Terms of Service)</h1>
         <p className="text-sm text-slate-500">최종 수정일: 2026년 8월 19일</p>
@@ -95,6 +95,6 @@ export default function TermsPage() {
         </section>
 
       </div>
-    </main>
+    </article>
   );
 }

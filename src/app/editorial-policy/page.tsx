@@ -1,125 +1,57 @@
-import type { Metadata } from 'next';
 import Link from 'next/link';
 
-export const metadata: Metadata = {
-  title: '편집 및 검증 정책',
-  description:
-    'law-calc.kr의 법률 정보 출처, 검토 주기, 계산 로직 투명성, 표현 안전장치, 정정 절차를 안내합니다.',
-  alternates: {
-    canonical: 'https://law-calc.kr/editorial-policy',
-  },
+export const metadata = {
+  title: '계산식과 판례를 확인하는 방법',
+  description: '법령 적용일, 법원의 판단과 가상 예시 구분, 계산식의 경계값 검증과 정정 방법을 공개합니다.',
+  alternates: { canonical: '/editorial-policy' },
 };
-
-export default function EditorialPolicyPage() {
+export default function Policy() {
   return (
-    <main className="max-w-3xl mx-auto px-4 py-24 sm:py-32">
-      <div className="mb-10 border-b border-slate-200 pb-8">
-        <h1 className="text-3xl font-bold text-slate-900 mb-4">편집 및 데이터 검증 정책</h1>
-        <p className="text-lg text-slate-600">Editorial &amp; Verification Policy · 최종 업데이트 2026-08-19</p>
+    <article className="wrap section-pad info-page">
+      <p className="kicker with-rule">편집 정책</p>
+      <h1 className="display-title">결과가 나온 과정을 확인하는 방법</h1>
+      <p className="case-lead">
+        기준일이 달라지면 같은 사건도 계산 결과가 달라질 수 있습니다. 원문에서 적용할 조항을 찾고 계산기에 넣은
+        조건을 대조하는 방법을 소개합니다.
+      </p>
+      <div className="prose">
+        <h2>법령은 사건 날짜와 맞춰 읽습니다</h2>
+        <p>
+          <a href="https://www.law.go.kr/">국가법령정보센터</a>의 본문·부칙과 별표,{' '}
+          <a href="https://www.scourt.go.kr/">법원</a>의 예규·공지, <a href="https://www.nts.go.kr/">국세청</a>
+          과 <a href="https://www.moel.go.kr/">고용노동부</a>의 적용 안내를 우선합니다. 계산기에서 근거 확인일은
+          자료를 대조한 날입니다. 과거 사건에는 당시 시행되던 조문과 경과 규정이 적용될 수 있습니다.
+        </p>
+        <h2>재판에서 인정된 사실과 예시 금액을 나눕니다</h2>
+        <p>
+          <Link href="/cases/lost-income-night-pay">버스 기사 야간수당 사건</Link>에서는 법원이 계속 받을 수
+          있는 수당을 어떻게 판단했는지 정리했습니다. 같은 화면에서 바꿔 볼 수 있는 월급과 휴업기간은 원리를
+          설명하려고 설정한 가상의 사례입니다. 재판의 주문, 파기환송 범위, 법원이 판단에 쓴 사실관계는 출처의
+          원문에서 확인할 수 있습니다.
+        </p>
+        <h2>경계에서 결과가 달라지는지 확인합니다</h2>
+        <p>
+          예를 들어 두 사람이 다투는 금전청구를 <Link href="/compare#court">법원 접수 비용 비교표</Link>에 넣어
+          보세요. 청구액이 3,000만 원에서 3,000만 1원으로 늘면 1심 송달료 예납 기준이 1인당 10회에서 15회로
+          바뀝니다. 1회분 5,640원으로 계산한 차액은 56,400원입니다. 인지액의 100원 미만을 버리는 규칙 때문에 이
+          두 값의 인지액은 같습니다.
+        </p>
+        <p>
+          이처럼 구간이 바뀌는 지점의 양쪽 값과 별도로 계산한 예시를 대조합니다. 일부 계산은 일수나 세부
+          항목별로 원 미만을 처리해 최종 금액에서 한 번 반올림한 값과 다를 수 있습니다. 해당 도구의 계산 과정과
+          적용 범위를 먼저 확인하세요.
+        </p>
+        <h2>고쳐야 할 내용은 기록으로 남깁니다</h2>
+        <p>
+          운영자는 생성형 AI를 자료 정리와 개발에 활용합니다. 자동 테스트는 입력과 수식을 확인하는 절차이며 개별
+          사건에 대한 법률 판단을 보증하지 않습니다. 오류가 확인되면 영향을 받는 계산식, 예시, 안내 문구를 함께
+          점검하고 주요 변경을 <Link href="/changelog">변경 이력</Link>에 기록합니다.
+        </p>
+        <p>
+          <Link href="/about">운영 주체</Link> · <Link href="/contact">정정 요청</Link> ·{' '}
+          <Link href="/terms">이용약관</Link>
+        </p>
       </div>
-
-      <div className="space-y-10 text-slate-700 text-[15px] leading-relaxed">
-        <section>
-          <h2 className="text-xl font-bold text-slate-900 mb-4">1. 출처 (Sources)</h2>
-          <p className="mb-3">
-            계산식·가이드·FAQ는 대한민국 공적 출처를 우선합니다. 검증되지 않은 민간 주장이나 개별 사례를
-            일반 규칙처럼 제시하지 않습니다.
-          </p>
-          <ul className="list-disc list-inside space-y-2 text-slate-600 bg-slate-50 p-5 rounded-lg border border-slate-100">
-            <li>
-              <strong>법령:</strong> 국가법령정보센터(law.go.kr) 현행 법률·시행령·시행규칙·대법원규칙
-            </li>
-            <li>
-              <strong>판례:</strong> 대법원 종합법률정보 등 확정·공개 판례 (일반론 설명 목적)
-            </li>
-            <li>
-              <strong>행정 자료:</strong> 국세청 고시·예규, 고용노동부 지침, 금융·행정 기관 공개 자료
-            </li>
-          </ul>
-        </section>
-
-        <section>
-          <h2 className="text-xl font-bold text-slate-900 mb-4">2. 검토 주기 (Currency)</h2>
-          <ul className="space-y-3">
-            <li className="flex gap-3">
-              <span className="flex-shrink-0 w-6 h-6 rounded-full bg-blue-100 text-teal-800 flex items-center justify-center text-xs font-bold">
-                1
-              </span>
-              <div>
-                <strong>수시:</strong> 최저임금, 세율, 송달료, 인지 등 수치 고시 변경 시 가능한 한 빠르게 반영
-              </div>
-            </li>
-            <li className="flex gap-3">
-              <span className="flex-shrink-0 w-6 h-6 rounded-full bg-blue-100 text-teal-800 flex items-center justify-center text-xs font-bold">
-                2
-              </span>
-              <div>
-                <strong>정기:</strong> 연말·연초 일괄 점검 (세법·보험료율·공제 한도 등)
-              </div>
-            </li>
-            <li className="flex gap-3">
-              <span className="flex-shrink-0 w-6 h-6 rounded-full bg-blue-100 text-teal-800 flex items-center justify-center text-xs font-bold">
-                3
-              </span>
-              <div>
-                <strong>이용자 제보:</strong> 오류 메일은 영업일 기준 48시간 이내 확인 후 필요 시 수정
-              </div>
-            </li>
-          </ul>
-        </section>
-
-        <section>
-          <h2 className="text-xl font-bold text-slate-900 mb-4">3. 투명성 (Transparency)</h2>
-          <p>
-            결과 숫자만 보여 주는 블랙박스를 지양합니다. 가능하면 산정 구간, 적용 조문, FAQ, 상세 가이드를
-            같은 페이지에 배치합니다. 각 계산기 페이지의 &quot;최근 검토일&quot;은 해당 도구 데이터 점검
-            시점을 의미합니다.
-          </p>
-        </section>
-
-        <section>
-          <h2 className="text-xl font-bold text-slate-900 mb-4">4. 자격·표현에 대한 정직성</h2>
-          <p className="mb-3">
-            개인 운영자는 <strong>법률사무소가 아니며</strong>, 페이지에 허구의 &quot;자문 변호사
-            팀&quot;·&quot;공인노무사 자문단&quot; 등을 내세우지 않습니다. 자격 명칭이 필요한 자문은 이용자가
-            별도로 전문가에게 받아야 합니다.
-          </p>
-          <ul className="list-disc list-inside space-y-2 text-slate-600 bg-slate-50 p-5 rounded-lg border border-slate-100">
-            <li>&quot;반드시&quot;, &quot;무조건 승소&quot;, &quot;확정 금액&quot; 등 단정 표현 최소화</li>
-            <li>사안별 차이·최신 기준 확인 필요 문구 병행</li>
-            <li>중요 조치 전 전문가 확인 권고를 기본 정책으로 유지</li>
-          </ul>
-        </section>
-
-        <section>
-          <h2 className="text-xl font-bold text-slate-900 mb-4">5. 정정 및 문의</h2>
-          <p className="mb-3">
-            계산 오류·오해 소지 문구·깨진 링크는 아래 채널로 제보해 주세요. 확인된 오류는 수정 후 해당 페이지
-            검토일을 갱신합니다.
-          </p>
-          <p>
-            <Link href="/contact" className="text-teal-800 hover:underline font-medium">
-              문의·오류 제보 페이지
-            </Link>
-            {' · '}
-            <a href="mailto:sublimernj@gmail.com" className="text-teal-800 hover:underline">
-              sublimernj@gmail.com
-            </a>
-          </p>
-        </section>
-
-        <div className="mt-12 pt-8 border-t border-slate-200 flex flex-wrap gap-4">
-          <Link href="/about" className="text-teal-800 hover:underline font-medium">
-            ← 사이트 소개
-          </Link>
-          <Link href="/privacy" className="text-teal-800 hover:underline font-medium">
-            개인정보처리방침
-          </Link>
-          <Link href="/terms" className="text-teal-800 hover:underline font-medium">
-            이용약관
-          </Link>
-        </div>
-      </div>
-    </main>
+    </article>
   );
 }

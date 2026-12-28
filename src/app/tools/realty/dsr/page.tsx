@@ -1,5 +1,6 @@
 'use client';
 
+import { ActionInsight } from '@/components/ui/ActionInsight';
 import { useState } from 'react';
 import Link from 'next/link';
 import CalculatorLayout from '@/components/ui/CalculatorLayout';
@@ -211,6 +212,7 @@ DSR                ${result.dsr}%
           → DTI 계산기로 이동
         </Link>
       </div>
+      {result && <ActionInsight calculatorId="dsr" />}
     </CalculatorLayout>
   );
 }

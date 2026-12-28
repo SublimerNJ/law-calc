@@ -1,3 +1,7 @@
+import Checklist from '@/components/cases/Checklist';
+import CaseLinks from '@/components/cases/CaseLinks';
+import Actions from '@/components/cases/Actions';
+import { scenarioIds, scenarios } from '@/lib/cases/compare';
 import Link from 'next/link';
 import type { Tool, Category } from '@/lib/tools-data';
 import { TOOLS } from '@/lib/tools-data';
@@ -43,6 +47,7 @@ export default function CalculatorLayout({ tool, category, children }: Calculato
     defamation: ['defamation-sns', 'SNS 명예훼손 증거 보존'],
   };
   const guide = relatedGuides[tool.id];
+  const match = scenarioIds.find(key=>scenarios[key].tools.includes(tool.id));
   const focusedGuide = tool.extendedGuide?.trim();
 
   const schemaLd = {
@@ -94,12 +99,12 @@ export default function CalculatorLayout({ tool, category, children }: Calculato
   };
 
   return (
-    <div className="min-h-screen bg-[var(--color-background)]">
+    <div className="calculator min-h-screen">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(schemaLd) }}
       />
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 py-8 sm:py-10">
+      <div className="wrap section-pad">
         <nav aria-label="breadcrumb" className="flex flex-wrap items-center gap-2 text-xs text-zinc-500 mb-6">
           <Link href="/" className="hover:text-teal-800">
             홈
@@ -111,23 +116,28 @@ export default function CalculatorLayout({ tool, category, children }: Calculato
         </nav>
 
         <header className="mb-5">
-          <h1 className="text-2xl sm:text-3xl font-bold text-zinc-900 tracking-tight">{tool.name}</h1>
+          <h1 className="text-[1.8rem] sm:text-[2.4rem] font-bold text-zinc-900 tracking-tight leading-tight">{tool.name}</h1>
           <p className="mt-3 max-w-3xl text-[15px] leading-7 text-zinc-700">{tool.longDescription || tool.description}</p>
+          <div className="flex flex-wrap gap-x-8 gap-y-1 items-baseline">
           <nav aria-label="본문 바로가기">
             <ul className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-teal-800">
+              <li><a className="underline underline-offset-4" href="#ready">입력 전 확인</a></li>
               <li><a className="underline underline-offset-4" href="#examples">{isChecklist ? '점검 사례' : '계산 예시'}</a></li>
               <li><a className="underline underline-offset-4" href="#sources">공식 근거</a></li>
               <li><Link href="/editorial-policy" className="text-xs text-zinc-600 hover:underline">작성·자료 확인 기준</Link></li>
             </ul>
           </nav>
+          <Actions/>
+          </div>
         </header>
 
-        <div className="grid lg:grid-cols-3 gap-8">
-          <div className="lg:col-span-2 space-y-8">
-            <div className="rounded-2xl border border-stone-200 bg-white p-5 sm:p-6 shadow-[var(--shadow-card)]">
+        <div className="grid lg:grid-cols-[minmax(0,1fr)_310px] gap-8">
+          <div className="min-w-0 space-y-6">
+            <div className="calc-panel">
               {children}
             </div>
 
+            <CaseLinks toolId={tool.id}/>
             {focusedGuide && (
               <article className="rounded-2xl border border-stone-200 bg-white p-6 sm:p-8 shadow-[var(--shadow-card)] prose prose-zinc max-w-none">
                 <h2 className="text-xl font-bold text-zinc-900 mb-4 !mt-0 border-b border-stone-100 pb-3">
@@ -151,14 +161,6 @@ export default function CalculatorLayout({ tool, category, children }: Calculato
                     {isChecklist ? '이 점검표가 확인하는 항목' : '이 계산기가 쓰는 공식'}
                   </h3>
                   <p className="text-sm text-zinc-700 leading-relaxed">{quality.formula}</p>
-                </div>
-                <div>
-                  <h3 className="text-sm font-bold text-zinc-900 mb-2">{isChecklist ? '확인 항목 정의' : '입력값 정의'}</h3>
-                  <ul className="list-disc list-inside space-y-1.5 text-sm text-zinc-700">
-                    {quality.inputs.map((input) => (
-                      <li key={input}>{input}</li>
-                    ))}
-                  </ul>
                 </div>
                 {qualityExamples.length > 0 && (
                 <div id="examples" className="scroll-mt-24">
@@ -233,6 +235,10 @@ export default function CalculatorLayout({ tool, category, children }: Calculato
             )}
 
             <section className="grid gap-4">
+              <nav aria-label="함께 쓸 도구" className="lg:hidden print:hidden">
+                <h2 className="text-sm font-bold mb-2">관련 도구</h2>
+                <ul className="flex gap-3 flex-wrap">{TOOLS.filter(t=>tool.relatedTools?.includes(t.id)).map(t=><li key={t.id}><Link href={t.route} className="text-sm text-teal-800 underline underline-offset-4">{relatedLabels[t.id]??t.name}</Link></li>)}</ul>
+              </nav>
               <p className="rounded-xl border border-stone-200 bg-stone-100/80 p-4 text-xs text-zinc-600 leading-relaxed">
                 {buildCalculatorDisclaimer(tool, reviewedAt)}
               </p>
@@ -255,9 +261,15 @@ export default function CalculatorLayout({ tool, category, children }: Calculato
             </section>
           </div>
 
-          <aside className="lg:col-span-1">
+          <aside className="min-w-0" id="ready">
+            <div className="tool-rail">
+              <Checklist title={isChecklist?'점검 자료':'입력 전 확인'} items={quality.inputs}/>
+              {match && <Link className="rail-compare" href={'/compare#'+match}>{scenarios[match].label} 조건별 비교 →</Link>}
+              <dl className="mt-3 text-sm text-stone-600 flex justify-between gap-2"><dt>근거 확인일</dt><dd><time dateTime={reviewedAt}>{reviewedAt}</time></dd></dl>
+            </div>
+            <div className="mt-6 hidden lg:block print:hidden">
             {tool.relatedTools && tool.relatedTools.length > 0 && (
-              <div className="rounded-2xl border border-stone-200 bg-white p-5 shadow-[var(--shadow-card)] sticky top-20">
+              <div className="rounded-2xl border border-stone-200 bg-white p-5 shadow-[var(--shadow-card)]">
                 <h2 className="text-base font-bold text-zinc-900 mb-3">관련 계산기</h2>
                 <ul className="space-y-1">
                   {tool.relatedTools.map((rid) => {
@@ -277,6 +289,7 @@ export default function CalculatorLayout({ tool, category, children }: Calculato
                 </ul>
               </div>
             )}
+            </div>
           </aside>
         </div>
 

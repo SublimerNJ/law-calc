@@ -1,21 +1,25 @@
 import type { Metadata } from 'next';
 import Script from 'next/script';
-import { Noto_Sans_KR, JetBrains_Mono } from 'next/font/google';
+import { Noto_Sans_KR, Noto_Serif_KR, JetBrains_Mono } from 'next/font/google';
+import ComparisonState from '@/components/cases/ComparisonState';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
 import GoogleAnalytics from '@/components/analytics/GoogleAnalytics';
 import './globals.css';
+import './reading.css';
+
+const serif = Noto_Serif_KR({weight:'700', variable:'--font-serif-kr', subsets:['latin'],display:'swap'});
 
 const notoSans = Noto_Sans_KR({
   subsets: ['latin'],
-  weight: ['400', '500', '600', '700'],
+  weight: 'variable',
   variable: '--font-noto',
   display: 'swap',
 });
 
 const jetbrains = JetBrains_Mono({
   subsets: ['latin'],
-  weight: ['400', '500'],
+  weight: 'variable',
   variable: '--font-mono-stack',
   display: 'swap',
 });
@@ -25,7 +29,7 @@ const BASE_URL = process.env.NEXT_PUBLIC_BASE_URL ?? 'https://law-calc.kr';
 export const metadata: Metadata = {
   metadataBase: new URL(BASE_URL),
   title: {
-    default: '법률 계산기 | 55개 무료 법률 도구 - law-calc.kr',
+    default: '법률 계산기 55개 · 판례 해설과 비용 비교 | law-calc.kr',
     template: '%s | law-calc.kr',
   },
   description:
@@ -79,7 +83,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="ko" className={`${notoSans.variable} ${jetbrains.variable}`} suppressHydrationWarning>
+    <html lang="ko" className={`${notoSans.variable} ${jetbrains.variable} ${serif.variable}`} suppressHydrationWarning>
       <head>
         <Script
           async
@@ -90,8 +94,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body className="min-h-screen flex flex-col bg-[var(--color-background)] text-[var(--color-foreground)] font-sans antialiased">
         <GoogleAnalytics />
+        <a href="#content" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[100] focus:bg-white focus:p-3">본문으로 이동</a>
         <Header />
-        <main className="flex-1 relative z-10 pt-16">{children}</main>
+        <ComparisonState><main id="content" className="flex-1 relative z-10 pt-16">{children}</main></ComparisonState>
         <Footer />
       </body>
     </html>

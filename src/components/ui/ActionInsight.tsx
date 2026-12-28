@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import { useState } from 'react';
 import { actionData } from '@/lib/action-data';
 
 interface ActionInsightProps {
@@ -9,12 +9,13 @@ interface ActionInsightProps {
 }
 
 export function ActionInsight({ calculatorId, amount }: ActionInsightProps) {
+  const [status, setStatus] = useState('');
   const data = actionData[calculatorId];
 
   if (!data) return null;
 
   const replaceAmount = (text: string) => {
-    if (amount === undefined) return text;
+    if (amount === undefined) return text.replaceAll('{{AMOUNT}}', '[내용 확인 후 금액 입력]');
     const formattedAmount = amount.toLocaleString('ko-KR');
     return text.replace(/\{\{AMOUNT\}\}/g, formattedAmount);
   };
@@ -22,9 +23,9 @@ export function ActionInsight({ calculatorId, amount }: ActionInsightProps) {
   const handleCopy = async (text: string) => {
     try {
       await navigator.clipboard.writeText(replaceAmount(text));
-      window.alert('클립보드에 복사되었습니다.');
-    } catch (err) {
-      console.error('Failed to copy text', err);
+      setStatus('복사했습니다. 보내기 전에 날짜와 금액을 확인하세요.');
+    } catch {
+      setStatus('복사할 수 없습니다. 위 문안을 직접 선택해 복사하세요.');
     }
   };
 
@@ -49,7 +50,8 @@ export function ActionInsight({ calculatorId, amount }: ActionInsightProps) {
           <div className="bg-stone-50 p-3 rounded-lg text-sm text-zinc-700 whitespace-pre-wrap font-mono mb-3 border border-stone-200 leading-relaxed">
             {replaceAmount(data.scriptTemplate.text)}
           </div>
-          <div className="text-right">
+          <p className="text-sm mt-2 text-teal-900" role="status">{status}</p>
+          <div className="text-right print:hidden">
             <button
               type="button"
               onClick={() => data.scriptTemplate && handleCopy(data.scriptTemplate.text)}

@@ -36,7 +36,7 @@ export default function CategoryHubPage({ category, content, tools }: CategoryHu
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(schemaLd) }}
       />
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 py-8 sm:py-10">
+      <div className="wrap section-pad">
         <nav aria-label="breadcrumb" className="flex flex-wrap items-center gap-2 text-xs text-zinc-500 mb-6">
           <Link href="/" className="hover:text-teal-800">
             홈
@@ -51,7 +51,7 @@ export default function CategoryHubPage({ category, content, tools }: CategoryHu
 
         <header className="mb-9">
           <p className="text-xs font-medium text-zinc-500 mb-2">{category.name}</p>
-          <h1 className="text-2xl sm:text-3xl font-bold text-zinc-900 tracking-tight">{content.title}</h1>
+          <h1 className="display-title article-title">{content.title}</h1>
           <p className="text-sm sm:text-base text-zinc-600 mt-4 max-w-3xl leading-relaxed">{content.intro}</p>
         </header>
 
@@ -65,7 +65,7 @@ export default function CategoryHubPage({ category, content, tools }: CategoryHu
             {content.toolListHeading}
           </h2>
           <p className="text-sm text-zinc-600 mt-3 mb-5 max-w-3xl leading-relaxed">{content.toolListIntro}</p>
-          <div className="grid gap-4">
+          <div className="grid gap-4 md:grid-cols-2">
             {tools.map((tool) => {
               const note = content.toolNotes[tool.id];
               if (!note) return null;
@@ -77,7 +77,7 @@ export default function CategoryHubPage({ category, content, tools }: CategoryHu
                 >
                   <h3 className="text-base font-bold text-zinc-900 leading-relaxed">{note}</h3>
                   <p className="text-sm text-zinc-600 mt-2 leading-relaxed">
-                    {tool.name} 페이지에서 입력 항목과 계산 범위를 먼저 확인한 뒤 결과를 검산하세요.
+                    {tool.description}
                   </p>
                   <Link
                     href={tool.route}

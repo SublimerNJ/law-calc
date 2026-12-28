@@ -1,31 +1,35 @@
 import Link from 'next/link';
 
-interface LogoProps {
+export default function Logo({
+  size = 'md',
+  showText = true,
+}: {
   size?: 'sm' | 'md' | 'lg';
   showText?: boolean;
-}
-
-export default function Logo({ size = 'md', showText = true }: LogoProps) {
-  const textClass = size === 'sm' ? 'text-base' : size === 'md' ? 'text-lg' : 'text-xl';
-
+}) {
   return (
-    <Link
-      href="/"
-      className="flex items-center gap-2 group focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-800 focus-visible:ring-offset-2 rounded"
-      aria-label="law-calc.kr 홈"
-    >
-      {/* Simple wordmark mark: solid square letter, no gradient tile */}
-      <span
-        className={`inline-flex items-center justify-center font-bold text-white bg-teal-800 rounded ${
-          size === 'sm' ? 'h-7 w-7 text-xs' : size === 'md' ? 'h-8 w-8 text-sm' : 'h-9 w-9 text-base'
-        }`}
+    <Link href="/" aria-label="law-calc.kr 홈" className="logo">
+      <svg
         aria-hidden
+        width={size === 'sm' ? 30 : 36}
+        height={size === 'sm' ? 30 : 36}
+        viewBox="0 0 40 40"
+        fill="none"
       >
-        L
-      </span>
+        <rect x="0" y="0" width="40" height="40" rx="10" fill="#064a41" />
+        <path
+          d="M20 8v22m-7 0h14M8 14l24-3M12 14l-5 9h10zm16-2-5 9h10z"
+          stroke="#f4efda"
+          strokeWidth="1.55"
+          strokeLinejoin="round"
+          strokeLinecap="round"
+        />
+        <path d="M7 23c1 5 9 5 10 0m6-2c1 5 9 5 10 0" fill="#f4efda" />
+        <circle cx="20" cy="12.5" r="2.2" fill="#ff9e68" />
+      </svg>
       {showText && (
-        <span className={`${textClass} font-bold text-zinc-900 tracking-tight group-hover:text-teal-900 transition-colors`}>
-          law-calc
+        <span>
+          law-calc<span className="text-[#b6572b]">.</span>
         </span>
       )}
     </Link>

@@ -1,3 +1,5 @@
+import Actions from '@/components/cases/Actions';
+import CaseLinks from '@/components/cases/CaseLinks';
 import Link from 'next/link';
 
 const BASE_URL = process.env.NEXT_PUBLIC_BASE_URL ?? 'https://law-calc.kr';
@@ -76,11 +78,11 @@ export default function GuideShell({
         <span className="text-zinc-600">{category}</span>
       </nav>
 
-      <h1 className="text-3xl sm:text-4xl font-bold text-zinc-900 mb-5 leading-tight tracking-tight">
+      <h1 className="display-title article-title">
         {title}
       </h1>
 
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-zinc-500 mb-8 pb-6 border-b border-stone-200">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-zinc-500 mb-4 pb-4 border-b border-stone-200">
         <Link href="/about" className="text-teal-800 hover:underline">개인 운영</Link>
         <p>게시 <time dateTime={datePublished}>{datePublished}</time></p>
         <p>수정 <time dateTime={dateModified}>{dateModified}</time></p>
@@ -89,9 +91,11 @@ export default function GuideShell({
         </Link>
       </div>
 
-      <article className="prose prose-zinc prose-lg max-w-none prose-headings:scroll-mt-24 prose-a:text-teal-800">
+      <Actions/>
+      <article className="mt-7 prose prose-zinc prose-lg max-w-none prose-headings:scroll-mt-24 prose-a:text-teal-800">
         {children}
 
+        <div className="not-prose"><CaseLinks guideId={path.split('/').pop()}/></div>
         {toolHref && toolLabel && (
           <div className="not-prose rounded-2xl border border-stone-200 bg-white p-5 sm:p-6 my-10 shadow-[var(--shadow-card)]">
             <h3 className="text-base font-bold text-zinc-900 mb-2">관련 계산기</h3>

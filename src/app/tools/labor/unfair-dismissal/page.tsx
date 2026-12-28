@@ -1,5 +1,6 @@
 'use client';
 
+import { ActionInsight } from '@/components/ui/ActionInsight';
 import { useState, type ChangeEvent } from 'react';
 import Link from 'next/link';
 import CalculatorLayout from '@/components/ui/CalculatorLayout';
@@ -231,6 +232,7 @@ export default function UnfairDismissalPage() {
           → 해고예고수당 계산기로 이동
         </Link>
       </div>
+      {result && <ActionInsight calculatorId="unfair-dismissal" />}
     </CalculatorLayout>
   );
 }

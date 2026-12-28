@@ -1,5 +1,6 @@
 'use client';
 
+import { ActionInsight } from '@/components/ui/ActionInsight';
 import Link from 'next/link';
 import { useState, type ChangeEvent } from 'react';
 import CalculatorLayout from '@/components/ui/CalculatorLayout';
@@ -283,7 +284,7 @@ export default function AttorneyFeePage() {
       <section className="premium-card p-6 mb-4">
         <h2 className="text-lg font-semibold text-slate-900 mb-2">별표 기준액과 부담비율을 함수로 검산한 예시</h2>
         <p className="text-sm text-slate-600 leading-relaxed mb-4">
-          아래 숫자는 설명에 따로 적어 둔 결과가 아니라, 입력 화면과 같은 순수 함수에 예시 입력을 넣어 렌더링합니다. 실제 지급액과 법원이 정한 부담비율을 입력했을 때의 표시 순서를 확인하세요.
+          이미 지급했거나 계약에 따라 지급할 의무가 생긴 보수를 입력합니다. 판결 주문에 나온 비용 부담비율을 반영하면 아래 금액이 어떻게 달라지는지 확인하세요.
         </p>
         <div className="rounded-lg border border-slate-200 bg-slate-50 p-4 text-sm text-slate-700">
           <p className="font-semibold text-slate-900 mb-3">
@@ -441,6 +442,7 @@ export default function AttorneyFeePage() {
           </p>
         </div>
       </section>
+      {result && <ActionInsight calculatorId="attorney-fee" />}
     </CalculatorLayout>
   );
 }

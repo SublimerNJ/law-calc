@@ -1,5 +1,6 @@
 'use client';
 
+import { ActionInsight } from '@/components/ui/ActionInsight';
 import { useState } from 'react';
 import CalculatorLayout from '@/components/ui/CalculatorLayout';
 import { TOOLS, CATEGORIES } from '@/lib/tools-data';
@@ -204,6 +205,7 @@ export default function MedicalMalpracticePage() {
           </a>
         </p>
       </section>
+      {result && <ActionInsight calculatorId="medical-malpractice" />}
     </CalculatorLayout>
   );
 }

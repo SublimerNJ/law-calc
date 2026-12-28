@@ -1,6 +1,6 @@
 'use client';
 
-import { getLeaseRate, rentMultiplier } from '@/lib/calc/brokerage-fee';
+import { getLeaseRate, getSaleRate, rentMultiplier } from '@/lib/calc/brokerage-fee';
 import { useState } from 'react';
 import CalculatorLayout from '@/components/ui/CalculatorLayout';
 import { ActionInsight } from '@/components/ui/ActionInsight';
@@ -40,15 +40,6 @@ const LEASE_TABLE = [
   { max: 1_500_000_000, label: '12억~15억 원 미만', rate: '0.5%', cap: '없음' },
   { max: Infinity, label: '15억 원 이상', rate: '0.6%', cap: '없음' },
 ];
-
-function getSaleRate(amount: number): { rate: number; cap?: number } {
-  if (amount < 50_000_000) return { rate: 0.006, cap: 250_000 };
-  if (amount < 200_000_000) return { rate: 0.005, cap: 800_000 };
-  if (amount < 900_000_000) return { rate: 0.004 };
-  if (amount < 1_200_000_000) return { rate: 0.005 };
-  if (amount < 1_500_000_000) return { rate: 0.006 };
-  return { rate: 0.007 };
-}
 
 function formatNumber(n: number): string {
   return n.toLocaleString('ko-KR');

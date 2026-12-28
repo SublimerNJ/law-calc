@@ -1,9 +1,8 @@
 import Link from 'next/link';
-import dynamic from 'next/dynamic';
-import CategorySection from '@/components/sections/CategorySection';
+import HeroSection from '@/components/sections/HeroSection';
+import { collections } from '@/lib/cases/casebook';
+import { guides } from '@/lib/guides';
 import { CATEGORIES, TOOLS, getToolsByCategory } from '@/lib/tools-data';
-
-const HeroSection = dynamic(() => import('@/components/sections/HeroSection'), { ssr: true });
 
 const BASE_URL = process.env.NEXT_PUBLIC_BASE_URL ?? 'https://law-calc.kr';
 
@@ -37,103 +36,94 @@ export default function Home() {
 
   return (
     <>
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteJsonLd) }}
-      />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteJsonLd) }} />
 
-      <HeroSection totalTools={totalTools} />
-
-      <div className="border-b border-stone-200 bg-white">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-5 gap-y-3 px-4 py-4 text-sm sm:px-6">
-          <Link className="font-semibold text-teal-800 hover:underline" href="/changelog">최근 변경 이력 →</Link>
-          <p className="mr-auto text-zinc-600">일실수입 계산 방식 비교 · 송달료 및 중개보수 요율 수정</p>
-          <Link className="text-zinc-700 hover:underline" href="/editorial-policy">자료 확인 기준</Link>
-          <Link className="text-zinc-700 hover:underline" href="/contact">오류 제보</Link>
-        </div>
-      </div>
-
-      {/* Tools */}
-      <div id="tools" className="max-w-6xl mx-auto px-4 sm:px-6 py-14 space-y-16">
-        {CATEGORIES.map((category) => {
-          const tools = getToolsByCategory(category.id);
-          return (
-            <CategorySection key={category.id} category={category} toolCount={tools.length}>
-              <ul className="divide-y divide-stone-200 border border-stone-200 rounded-[12px] bg-white overflow-hidden">
-                {tools.map((tool) => (
-                  <li key={tool.id}>
-                    <Link
-                      href={tool.route}
-                      className="flex items-start sm:items-center gap-3 sm:gap-4 px-4 py-3.5 hover:bg-stone-50 transition-colors group"
-                    >
-                      <div className="min-w-0 flex-1">
-                        <p className="text-sm font-semibold text-zinc-900 group-hover:text-teal-900">
-                          {tool.name}
-                        </p>
-                        <p className="text-xs text-zinc-500 mt-0.5 line-clamp-1">{tool.description}</p>
-                      </div>
-                      <span className="text-xs text-zinc-400 group-hover:text-teal-800 shrink-0 pt-0.5">
-                        열기
-                      </span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </CategorySection>
-          );
-        })}
-      </div>
-
-      {/* Guides - asymmetric: one lead + two compact */}
-      <section className="border-t border-stone-200 bg-white">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-14">
-          <div className="flex items-end justify-between gap-4 mb-8">
-            <h2 className="text-xl font-bold text-zinc-900 tracking-tight">실무 가이드</h2>
-            <Link href="/guides" className="text-sm font-medium text-teal-900 hover:underline">
-              전체
-            </Link>
+      <HeroSection />
+      <div className="wrap">
+        <section className="home-block">
+          <div className="section-bar">
+            <h2>판결로 보는 계산의 차이</h2>
+            <Link href="/cases">판례 전체 →</Link>
           </div>
-          <div className="grid lg:grid-cols-5 gap-6">
-            <Link
-              href="/guides/understanding-severance-pay"
-              className="lg:col-span-3 block border border-stone-200 rounded-[12px] p-6 sm:p-8 bg-stone-50 hover:bg-white hover:border-stone-300 transition-colors"
-            >
-              <p className="text-xs font-medium text-zinc-500 mb-2">노동</p>
-              <h3 className="text-xl font-bold text-zinc-900 mb-2">
-                퇴직금: 평균임금과 계속근로기간
-              </h3>
-              <p className="text-sm text-zinc-600 leading-relaxed">
-                산입 항목, 중간정산, 지급 기한, 3년 시효까지 퇴사 전후 체크리스트로 정리했습니다.
-              </p>
-            </Link>
-            <div className="lg:col-span-2 flex flex-col gap-4">
-              <Link
-                href="/guides/how-to-calculate-attorney-fee"
-                className="flex-1 border border-stone-200 rounded-[12px] p-5 hover:border-stone-300 transition-colors"
-              >
-                <p className="text-xs font-medium text-zinc-500 mb-1">소송</p>
-                <h3 className="text-base font-bold text-zinc-900">변호사보수 산입 한도</h3>
-              </Link>
-              <Link
-                href="/guides/deposit-return-dispute"
-                className="flex-1 border border-stone-200 rounded-[12px] p-5 hover:border-stone-300 transition-colors"
-              >
-                <p className="text-xs font-medium text-zinc-500 mb-1">부동산</p>
-                <h3 className="text-base font-bold text-zinc-900">전세금 미반환 대응 순서</h3>
-              </Link>
-            </div>
+          <div className="feature-strip">
+            {collections.map((group, i) => {
+              const note = group.notes[i === 2 ? 1 : 0];
+              return (
+                <Link key={group.id} href={'/cases/' + note.slug}>
+                  <div className="flex justify-between gap-3 items-center">
+                    <span className="kicker">{group.short}</span>
+                    <span className="byline">
+                      {note.court} {note.docket}
+                    </span>
+                  </div>
+                  <h3>{note.title}</h3>
+                  <p>
+                    {
+                      [
+                        '매달 받은 야간수당과 가끔 받은 휴일수당을 법원이 다르게 본 이유를 살펴봅니다.',
+                        '계약이 하루 더 이어졌다면 미사용 연차수당이 어떻게 달라질지 계산합니다.',
+                        '전셋집 열쇠를 넘기려 했던 시점에 따라 달라지는 지연손해금을 따져봅니다.',
+                      ][i]
+                    }
+                  </p>
+                  <span className="read-more">판결 읽고 검산하기 ↗</span>
+                </Link>
+              );
+            })}
           </div>
-        </div>
-      </section>
-
-      <section className="border-t border-stone-200 bg-[var(--color-background)]">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-12">
-          <p className="text-sm text-zinc-600 max-w-xl leading-relaxed">
-            {totalTools}개 계산기는 모두 무료입니다. 결과는 참고용이며 실제 법적 조치 전 전문가 확인을
-            권장합니다.
+        </section>
+        <section className="home-block" id="tools">
+          <div className="section-bar">
+            <h2>
+              분야별 도구 <span>{totalTools}</span>
+            </h2>
+            <Link href="/tools">목록 보기 →</Link>
+          </div>
+          <div className="sector-grid">
+            {CATEGORIES.map((cat) => (
+              <div key={cat.id} id={cat.id}>
+                <h3>
+                  <Link href={'/tools/' + cat.id}>
+                    {cat.name} <span>↗</span>
+                  </Link>
+                </h3>
+                <ul>
+                  {getToolsByCategory(cat.id).map((t) => (
+                    <li key={t.id}>
+                      <Link href={t.route}>{t.name.replace(/ 계산기$/, '')}</Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+        </section>
+        <section className="home-block">
+          <div className="section-bar">
+            <h2>상황별 실무 가이드</h2>
+            <Link href="/guides">전체 읽기 →</Link>
+          </div>
+          <div className="guide-rows">
+            {guides.slice(0, 4).map((g) => (
+              <Link href={'/guides/' + g.id} key={g.id}>
+                <span>{g.category}</span>
+                {g.title}
+                <span>→</span>
+              </Link>
+            ))}
+          </div>
+        </section>
+        <aside className="correction">
+          <p className="kicker">계산 기준 정정 · 2026. 12. 28.</p>
+          <h2>부상으로 일을 쉰 경우 생계비 공제를 바로잡았습니다.</h2>
+          <p>
+            예전에 일실수입을 계산했다면 같은 소득을 다시 넣어 보세요. 부상 사례에도 사망 사건처럼 생계비를 일괄
+            차감하던 부분을 고쳤습니다.
           </p>
-        </div>
-      </section>
+          <Link href="/tools/damages/lost-income">다시 계산하기 →</Link>
+          <Link href="/changelog">변경 이력 →</Link>
+        </aside>
+      </div>
     </>
   );
 }

@@ -1,5 +1,6 @@
 'use client';
 
+import { maternity, MATERNITY_UPPER, type BirthType, type CompanySize } from '@/lib/calc/maternity';
 import { useState } from 'react';
 import CalculatorLayout from '@/components/ui/CalculatorLayout';
 import { ActionInsight } from '@/components/ui/ActionInsight';
@@ -12,24 +13,8 @@ function formatNumber(n: number): string {
   return n.toLocaleString('ko-KR');
 }
 
-const MATERNITY_UPPER = 2_200_000; // 고용보험법 시행령 제101조 고시 기준 월 220만원 (2026.1.1 인상)
-const MIN_WAGE_MONTHLY = 2_156_880; // 10,320 x 209 (2026년 최저임금 기준)
-
-type BirthType = 'single' | 'multiple';
-type CompanySize = 'sme' | 'large';
-
-interface Result {
-  totalLeaveDays: number;
-  insuranceDays: number;
-  employerDays: number;
-  dailyOrdinaryWage: number;
-  dailyInsuranceCap: number;
-  dailyPayment: number;
-  insuranceTotal: number;
-  employerTotal: number;
-  grandTotal: number;
-  capApplied: boolean;
-}
+const MIN_WAGE_MONTHLY = 2_156_880;
+type Result = ReturnType<typeof maternity>;
 
 export default function MaternityLeavePage() {
   const [birthType, setBirthType] = useState<BirthType>('single');
@@ -50,47 +35,19 @@ export default function MaternityLeavePage() {
       return;
     }
 
-    if (wage > 100_000_000) {
-      setWarning('월 통상임금이 1억원을 초과합니다. 입력값을 확인해주세요.');
+    if (!Number.isSafeInteger(wage) || wage > Number.MAX_SAFE_INTEGER/120) {
+      setError('원 단위 금액을 다시 확인하세요.');
+      setResult(null);
+      return;
     }
-
-    const totalLeaveDays = birthType === 'single' ? 90 : 120;
-
-    let insuranceDays: number;
-    let employerDays: number;
-    if (companySize === 'sme') {
-      insuranceDays = totalLeaveDays;
-      employerDays = 0;
-    } else {
-      // Large: employer pays first 60 (single) or 75 (multiple), rest is insurance
-      employerDays = birthType === 'single' ? 60 : 75;
-      insuranceDays = totalLeaveDays - employerDays;
+    if (wage < MIN_WAGE_MONTHLY) {
+      setWarning('통상임금이 월 209시간 기준 최저임금보다 낮습니다. 실제 소정근로시간에 따른 급여 하한은 이 계산에 포함되지 않아 고용센터 확인이 필요합니다.');
     }
-
-    const dailyOrdinaryWage = Math.floor(wage / 30);
-    const dailyInsuranceCap = Math.floor(MATERNITY_UPPER / 30);
-    const dailyPayment = Math.min(dailyOrdinaryWage, dailyInsuranceCap);
-    const capApplied = dailyOrdinaryWage > dailyInsuranceCap;
-
-    const insuranceTotal = dailyPayment * insuranceDays;
-    const employerTotal = dailyOrdinaryWage * employerDays;
-    const grandTotal = insuranceTotal + employerTotal;
-
-    setResult({
-      totalLeaveDays,
-      insuranceDays,
-      employerDays,
-      dailyOrdinaryWage,
-      dailyInsuranceCap,
-      dailyPayment,
-      insuranceTotal,
-      employerTotal,
-      grandTotal,
-      capApplied,
-    });
+    setResult(maternity(wage,birthType,companySize));
   };
 
   const handleNumberChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setResult(null);
     setMonthlyWage(e.target.value.replace(/[^0-9]/g, ''));
   };
 
@@ -108,8 +65,9 @@ export default function MaternityLeavePage() {
         <div className="mb-4">
           <label className="block text-sm text-slate-600 mb-2">출산 유형</label>
           <div className="flex gap-2">
-            <button onClick={() => setBirthType('single')} className={tabClass(birthType === 'single')}>단태아</button>
-            <button onClick={() => setBirthType('multiple')} className={tabClass(birthType === 'multiple')}>다태아</button>
+            <button aria-pressed={birthType === 'single'} onClick={() => { setResult(null); setBirthType('single'); }} className={tabClass(birthType === 'single')}>단태아</button>
+            <button aria-pressed={birthType === 'preterm'} onClick={() => { setResult(null); setBirthType('preterm'); }} className={tabClass(birthType === 'preterm')}>미숙아 단태</button>
+            <button aria-pressed={birthType === 'multiple'} onClick={() => { setResult(null); setBirthType('multiple'); }} className={tabClass(birthType === 'multiple')}>다태아</button>
           </div>
         </div>
 
@@ -117,16 +75,16 @@ export default function MaternityLeavePage() {
         <div className="mb-4">
           <label className="block text-sm text-slate-600 mb-2">기업 규모</label>
           <div className="flex gap-2">
-            <button onClick={() => setCompanySize('sme')} className={tabClass(companySize === 'sme')}>우선지원대상기업 (중소)</button>
-            <button onClick={() => setCompanySize('large')} className={tabClass(companySize === 'large')}>대기업</button>
+            <button aria-pressed={companySize === 'sme'} onClick={() => { setResult(null); setCompanySize('sme'); }} className={tabClass(companySize === 'sme')}>우선지원대상기업</button>
+            <button aria-pressed={companySize === 'large'} onClick={() => { setResult(null); setCompanySize('large'); }} className={tabClass(companySize === 'large')}>그 외 기업</button>
           </div>
         </div>
 
         {/* Monthly ordinary wage */}
         <div className="mb-6">
-          <label className="block text-sm text-slate-600 mb-2">월 통상임금 (원) *</label>
+          <label htmlFor="maternity-wage" className="block text-sm text-slate-600 mb-2">월 통상임금 (원) *</label>
           <input
-            type="text"
+            id="maternity-wage" type="text"
             inputMode="numeric"
             value={monthlyWage ? parseInt(monthlyWage).toLocaleString('ko-KR') : ''}
             onChange={handleNumberChange}
@@ -153,7 +111,7 @@ export default function MaternityLeavePage() {
 
           <div className="bg-white rounded-xl p-5 mb-4 text-center glassmorphism glass-panel">
             <p className="text-sm text-slate-600 mb-1">고용보험 지급액</p>
-            <p className="text-3xl font-bold text-[#f59e0b]">{formatNumber(result.insuranceTotal)}원</p>
+            <p className="text-3xl font-bold text-teal-800">{formatNumber(result.insuranceTotal)}원</p>
           </div>
 
           {result.employerTotal > 0 && (
@@ -163,6 +121,7 @@ export default function MaternityLeavePage() {
             </div>
           )}
 
+          <p className="mb-5 text-lg font-bold text-center">예상 합계 {formatNumber(result.grandTotal)}원</p>
           <div className="space-y-3">
             <div className="flex justify-between text-sm">
               <span className="text-slate-600">총 출산휴가일수</span>
@@ -174,29 +133,29 @@ export default function MaternityLeavePage() {
             </div>
             {result.employerDays > 0 && (
               <div className="flex justify-between text-sm">
-                <span className="text-slate-600">사업주 부담일수</span>
+                <span className="text-slate-600">사업주 부담 기간</span>
                 <span className="text-slate-900">{result.employerDays}일</span>
               </div>
             )}
             <div className="flex justify-between text-sm">
-              <span className="text-slate-600">1일 통상임금</span>
+              <span className="text-slate-600">하루 환산액 (통상임금)</span>
               <span className="text-slate-900">{formatNumber(result.dailyOrdinaryWage)}원</span>
             </div>
             <div className="flex justify-between text-sm">
-              <span className="text-slate-600">1일 지급액 (고용보험)</span>
+              <span className="text-slate-600">하루 환산액 (고용보험)</span>
               <span className="text-slate-900">{formatNumber(result.dailyPayment)}원</span>
             </div>
             {result.capApplied && (
-              <p className="text-xs text-yellow-500">* 고용보험 상한(월 {formatNumber(MATERNITY_UPPER)}원) 적용</p>
+              <p className="text-xs text-amber-800">* 고용보험 상한(월 {formatNumber(MATERNITY_UPPER)}원) 적용</p>
             )}
           </div>
 
           <div className="mt-6 p-4 bg-slate-100/50 rounded-lg glassmorphism glass-panel">
             <p className="text-xs font-semibold text-slate-600 mb-1">계산식</p>
             <pre className="text-xs font-mono text-slate-600 bg-white rounded p-2 mb-3 whitespace-pre-wrap glassmorphism glass-panel">
-{`[고용보험 지급] min(1일 통상임금, 상한액) × 고용보험 지급일수
-[사업주 부담] 1일 통상임금 × 사업주 부담일수
-(대기업: 단태아 첫 60일·다태아 첫 75일 사업주 부담, 나머지 고용보험 지급)`}
+{`고용보험 = 월 통상임금과 220만 원 중 작은 금액 × ${result.insuranceDays}일 ÷ 30
+사업주 = ${companySize==='sme'?'월 통상임금 중 220만 원 초과분':'월 통상임금'} × ${birthType==='multiple'?75:60}일 ÷ 30
+하루 환산액은 표시용이며, 원 미만은 각 부담액을 합산하기 직전에 버립니다.`}
             </pre>
             <p className="text-xs text-slate-600 leading-relaxed">
               <strong className="text-slate-600">법적 근거:</strong> 근로기준법 제74조(출산전후휴가), 고용보험법 제76조

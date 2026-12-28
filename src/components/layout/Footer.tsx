@@ -6,13 +6,13 @@ export default function Footer() {
   const totalTools = TOOLS.length;
 
   return (
-    <footer className="mt-24 border-t border-stone-200 bg-white">
+    <footer className="mt-16 print:hidden border-t border-stone-200 bg-white">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 py-14">
         <div className="grid grid-cols-1 md:grid-cols-12 gap-10">
           <div className="md:col-span-4">
             <Logo size="sm" />
             <p className="mt-4 text-sm text-zinc-600 leading-relaxed max-w-sm">
-              {totalTools}개 법률 계산기를 무료로 제공합니다. 공개 법령 기준 참고용이며 법률 자문을 대체하지
+              {totalTools}개 법률 도구를 무료로 제공합니다. 공개 법령 기준 참고용이며 법률 자문을 대체하지
               않습니다.
             </p>
           </div>
@@ -34,6 +34,8 @@ export default function Footer() {
           <div className="md:col-span-3">
             <p className="text-sm font-semibold text-zinc-900 mb-3">바로가기</p>
             <ul className="space-y-2 text-sm text-zinc-600">
+              <li><Link href="/cases">판례 해설</Link></li>
+              <li><Link href="/compare">비용 비교</Link></li>
               <li>
                 <Link href="/guides" className="hover:text-teal-800">
                   법률 가이드

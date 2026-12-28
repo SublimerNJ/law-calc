@@ -1,5 +1,6 @@
 'use client';
 
+import { ActionInsight } from '@/components/ui/ActionInsight';
 import { useState } from 'react';
 import Link from 'next/link';
 import CalculatorLayout from '@/components/ui/CalculatorLayout';
@@ -221,6 +222,7 @@ DTI = (주담대 연간 원리금 + 기타대출 연간 이자) ÷ 연소득 × 
           → DSR 계산기로 이동
         </Link>
       </div>
+      {result && <ActionInsight calculatorId="dti" />}
     </CalculatorLayout>
   );
 }

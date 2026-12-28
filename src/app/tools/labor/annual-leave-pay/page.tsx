@@ -51,7 +51,7 @@ export default function AnnualLeavePayPage() {
 
     const newWarnings: string[] = [];
     if (days > 25) {
-      newWarnings.push('미사용 연차일수가 25일을 초과합니다. 근로기준법상 연차 한도(최대 25일)를 확인해주세요.');
+      newWarnings.push('한 해의 연차는 장기근속 가산분을 포함해 최대 25일입니다. 첫해 월별 휴가와 다음 해 연차를 합쳤다면 각 기간의 사용·정산 내역을 따로 확인하세요.');
     }
     if (wage > 100_000_000) {
       newWarnings.push('월 통상임금이 1억원을 초과합니다. 확인해주세요.');

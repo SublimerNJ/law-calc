@@ -2,117 +2,95 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
-import { List, X, CaretDown } from '@phosphor-icons/react';
-import { CATEGORIES } from '@/lib/tools-data';
+import { usePathname } from 'next/navigation';
+import { MagnifyingGlass, List, X } from '@phosphor-icons/react';
 import Logo from '@/components/ui/Logo';
+import Search from '@/components/cases/Search';
+
+const links = [
+  ['/tools', '전체 도구'],
+  ['/compare', '비용 비교'],
+  ['/cases', '판례 해설'],
+  ['/guides', '실무 가이드'],
+  ['/about', '소개'],
+];
 
 export default function Header() {
-  const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const [isCategoryOpen, setIsCategoryOpen] = useState(false);
-
+  const [open, setOpen] = useState<'menu' | 'search' | null>(null);
+  const pathname = usePathname();
+  const close = () => setOpen(null);
+  const items = links.map(([href, label]) => (
+    <Link
+      key={href}
+      href={href}
+      aria-current={pathname === href || pathname.startsWith(href + '/') ? 'page' : undefined}
+      onClick={close}
+    >
+      {label}
+    </Link>
+  ));
   return (
-    <header className="fixed top-0 z-50 w-full h-16 border-b border-stone-200/80 bg-[#f7f7f5]/90 backdrop-blur-md">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 h-full">
-        <div className="flex items-center justify-between h-full gap-4">
-          <Logo size="md" />
-
-          <nav className="hidden md:flex items-center gap-1" aria-label="주요 메뉴">
-            <div
-              className="relative"
-              onMouseEnter={() => setIsCategoryOpen(true)}
-              onMouseLeave={() => setIsCategoryOpen(false)}
-            >
-              <button
-                type="button"
-                className="flex items-center gap-1 px-3 py-2 text-sm font-medium text-zinc-700 hover:text-teal-900 rounded-[8px] hover:bg-white/80 transition-colors"
-                aria-expanded={isCategoryOpen}
-              >
-                카테고리
-                <CaretDown
-                  size={14}
-                  weight="bold"
-                  className={`transition-transform ${isCategoryOpen ? 'rotate-180' : ''}`}
-                />
-              </button>
-              {isCategoryOpen && (
-                <div className="absolute top-full left-0 pt-1 w-56">
-                  <div className="rounded-[10px] border border-stone-200 bg-white shadow-sm py-1 overflow-hidden">
-                    {CATEGORIES.map((cat) => (
-                      <Link
-                        key={cat.id}
-                        href={`/tools/${cat.id}`}
-                        className="block px-4 py-2 text-sm text-zinc-700 hover:bg-stone-50 hover:text-teal-900 transition-colors"
-                      >
-                        <span className="font-medium">{cat.name}</span>
-                      </Link>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
-
-            <Link
-              href="/tools"
-              className="px-3 py-2 text-sm font-medium text-zinc-700 hover:text-teal-800 rounded-lg hover:bg-white/70 transition-colors"
-            >
-              전체 도구
-            </Link>
-            <Link
-              href="/guides"
-              className="px-3 py-2 text-sm font-medium text-zinc-700 hover:text-teal-800 rounded-lg hover:bg-white/70 transition-colors"
-            >
-              가이드
-            </Link>
-            <Link
-              href="/about"
-              className="px-3 py-2 text-sm font-medium text-zinc-700 hover:text-teal-800 rounded-lg hover:bg-white/70 transition-colors"
-            >
-              소개
-            </Link>
-          </nav>
-
+    <header
+      className="site-head print:hidden"
+      onKeyDown={(e) => {
+        if (e.key === 'Escape') close();
+      }}
+      onBlur={(e) => {
+        if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) close();
+      }}
+    >
+      <div
+        className="wrap head-row"
+        onClick={(e) => {
+          if ((e.target as Element).closest('a')) close();
+        }}
+      >
+        <Logo />
+        <nav className="hidden md:flex head-nav" aria-label="주요 메뉴">
+          {items}
+        </nav>
+        <div className="flex items-center gap-1">
           <button
             type="button"
-            onClick={() => setIsMenuOpen(!isMenuOpen)}
-            className="md:hidden w-10 h-10 flex items-center justify-center rounded-lg border border-stone-200 bg-white text-zinc-800"
-            aria-label={isMenuOpen ? '메뉴 닫기' : '메뉴 열기'}
-            aria-expanded={isMenuOpen}
+            aria-label="통합 검색"
+            aria-expanded={open === 'search'}
+            className="head-icon"
+            onClick={() => setOpen(open === 'search' ? null : 'search')}
           >
-            {isMenuOpen ? <X size={20} weight="bold" /> : <List size={20} weight="bold" />}
+            <MagnifyingGlass size={22} />
+          </button>
+          <button
+            type="button"
+            aria-label={open === 'menu' ? '메뉴 닫기' : '메뉴 열기'}
+            aria-expanded={open === 'menu'}
+            className="md:hidden head-icon"
+            onClick={() => setOpen(open === 'menu' ? null : 'menu')}
+          >
+            {open === 'menu' ? <X size={22} /> : <List size={24} />}
           </button>
         </div>
-
-        {isMenuOpen && (
-          <div className="md:hidden absolute left-0 right-0 top-16 border-b border-stone-200 bg-[#f7f7f5] px-4 py-4 shadow-sm">
-            <div className="flex flex-col gap-1 mb-4">
-              <Link href="/tools" onClick={() => setIsMenuOpen(false)} className="px-3 py-2.5 rounded-lg text-sm font-medium text-zinc-800 hover:bg-white">
-                전체 도구
-              </Link>
-              <Link href="/guides" onClick={() => setIsMenuOpen(false)} className="px-3 py-2.5 rounded-lg text-sm font-medium text-zinc-800 hover:bg-white">
-                가이드
-              </Link>
-              <Link href="/about" onClick={() => setIsMenuOpen(false)} className="px-3 py-2.5 rounded-lg text-sm font-medium text-zinc-800 hover:bg-white">
-                소개
-              </Link>
-              <Link href="/contact" onClick={() => setIsMenuOpen(false)} className="px-3 py-2.5 rounded-lg text-sm font-medium text-zinc-800 hover:bg-white">
-                문의
-              </Link>
-            </div>
-            <div className="grid grid-cols-2 gap-1">
-              {CATEGORIES.map((cat) => (
-                <Link
-                  key={cat.id}
-                  href={`/tools/${cat.id}`}
-                  onClick={() => setIsMenuOpen(false)}
-                  className="px-3 py-2.5 rounded-[8px] text-sm font-medium text-zinc-800 hover:bg-white"
-                >
-                  {cat.name}
-                </Link>
-              ))}
-            </div>
-          </div>
-        )}
       </div>
+      {open && (
+        <>
+          <div className="fixed inset-x-0 top-16 bottom-0 bg-black/20" onClick={close} />
+          <div
+            className="head-popup"
+            onClick={(e) => {
+              if ((e.target as Element).closest('a')) close();
+            }}
+          >
+            {open === 'menu' ? (
+              <nav className="wrap head-nav" aria-label="모바일 메뉴">
+                {items}
+              </nav>
+            ) : (
+              <div className="max-w-2xl mx-auto px-4">
+                <Search key={pathname} onNavigate={close} />
+              </div>
+            )}
+          </div>
+        </>
+      )}
     </header>
   );
 }

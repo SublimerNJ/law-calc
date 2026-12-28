@@ -1,5 +1,6 @@
 'use client';
 
+import { ActionInsight } from '@/components/ui/ActionInsight';
 import { useState } from 'react';
 import CalculatorLayout from '@/components/ui/CalculatorLayout';
 import { TOOLS, CATEGORIES } from '@/lib/tools-data';
@@ -221,6 +222,7 @@ export default function AlimonyPage() {
         </ol>
         <p className="text-xs text-gray-500 mt-4">참고: 국가법령정보센터 민법 제806조·제843조, 대한민국 법원 공식 판례 자료</p>
       </div>
+      {checklist && <ActionInsight calculatorId="alimony" />}
     </CalculatorLayout>
   );
 }

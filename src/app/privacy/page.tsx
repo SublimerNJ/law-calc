@@ -8,10 +8,10 @@ export const metadata: Metadata = {
 
 export default function PrivacyPage() {
   return (
-    <main className="max-w-4xl mx-auto px-4 py-24 sm:py-32">
+    <article className="wrap section-pad info-page">
       <div className="mb-12 border-b border-slate-200 pb-8">
         <h1 className="text-3xl font-bold text-slate-900 mb-4">개인정보처리방침 (Privacy Policy)</h1>
-        <p className="text-sm text-slate-500">최종 수정일: 2026년 8월 19일</p>
+        <p className="text-sm text-slate-500">최종 수정일: 2026년 12월 28일</p>
       </div>
 
       <div className="space-y-12 text-slate-700 text-[15px] leading-relaxed">
@@ -33,18 +33,15 @@ export default function PrivacyPage() {
           </p>
           <ul className="list-disc list-inside space-y-2 text-slate-600 bg-slate-50 p-6 rounded-xl border border-slate-100 glassmorphism glass-panel">
             <li>Google을 포함한 제3자 공급업체는 쿠키를 사용하여 사용자가 본 사이트 또는 다른 웹사이트를 이전에 방문한 이력을 기반으로 광고를 게재합니다.</li>
-            <li>Google은 <strong>광고 쿠키(DoubleClick DART 쿠키)</strong>를 사용하여 사용자가 인터넷의 다른 사이트를 방문한 내역을 기반으로 사용자와 연관성이 높은 광고를 제공합니다.</li>
-            <li>사용자는 <a aria-label="Link" href="https://myadcenter.google.com/" target="_blank" rel="noopener noreferrer" className="text-teal-800 hover:underline font-medium cursor-pointer focus:outline-none focus:ring-2 focus:ring-brand-primary focus:ring-offset-2 min-h-[44px] min-w-[44px]">Google 광고 설정 (My Ad Center)</a>을 방문하여 맞춤 광고에 사용되는 DART 쿠키의 사용을 선택 해제(Opt-out)할 수 있습니다.</li>
-            <li>또는 <a aria-label="Link" href="https://www.aboutads.info/" target="_blank" rel="noopener noreferrer" className="text-teal-800 hover:underline font-medium cursor-pointer focus:outline-none focus:ring-2 focus:ring-brand-primary focus:ring-offset-2 min-h-[44px] min-w-[44px]">aboutads.info</a> 페이지를 방문하여 제3자 공급업체의 맞춤 광고 쿠키 사용을 해제할 수 있습니다.</li>
+            <li>Google과 파트너는 이전 방문 기록을 바탕으로 광고를 게재하기 위해 광고 쿠키를 사용할 수 있습니다. <a href="https://policies.google.com/technologies/partner-sites?hl=ko" className="underline text-teal-800">Google의 파트너 사이트 데이터 처리 안내</a>에서 자세한 내용을 확인하세요.</li>
+            <li>맞춤 광고는 <a href="https://myadcenter.google.com/" className="underline text-teal-800">Google 광고 설정</a>에서 관리할 수 있습니다. 다른 광고 사업자의 설정은 <a href="https://optout.aboutads.info/" className="underline text-teal-800">YourAdChoices</a>에서 확인할 수 있습니다.</li>
           </ul>
         </section>
 
         <section>
           <h2 className="text-xl font-bold text-slate-900 mb-4">제3조 (웹 로그 분석 및 트래픽 분석)</h2>
           <p>
-            본 사이트는 서비스 개선과 트래픽 통계 분석을 위해 Google Analytics와 같은 로그 분석 도구를 사용합니다. 
-            이 도구들은 IP 주소, 브라우저 유형, 접속 시간, 방문 페이지 등의 정보를 비식별화된 형태로 수집하며, 
-            이는 특정 개인을 식별할 수 없는 데이터입니다. 이용자는 브라우저의 쿠키 설정을 거부함으로써 이러한 정보 수집을 차단할 수 있습니다.
+            측정 기능이 설정된 경우 Google Analytics를 통해 방문 페이지, 접속 시각, 기기 및 브라우저 정보와 이용 통계를 처리할 수 있습니다. 브라우저에서 쿠키 권한을 조정할 수 있습니다.
           </p>
         </section>
 
@@ -74,16 +71,18 @@ export default function PrivacyPage() {
           <p>
             본 사이트의 개인정보 처리와 관련한 불만, 불법 광고 신고, 또는 쿠키 정책에 관한 문의 사항은 아래의 연락처로 접수해 주시기 바랍니다.
           </p>
-          <div className="mt-4 p-4 bg-teal-800 text-white rounded-lg glassmorphism glass-panel">
-            <p className="font-medium mb-1">law-calc.kr 서비스 운영팀</p>
+          <div className="mt-4 p-4 bg-teal-900 text-white rounded-lg">
+            <p className="font-medium mb-1">law-calc.kr 개인 운영자</p>
             <p className="text-slate-300 font-mono">이메일: sublimernj@gmail.com</p>
           </div>
         </section>
         <section>
           <h2 className="text-xl font-bold text-slate-900 mb-4">제7조 (브라우저 기반 계산 데이터에 대한 안내)</h2>
           <p className="mb-3">
-            계산기 입력값은 원칙적으로 브라우저 내에서 처리되며, 사용자가 페이지를 벗어나면 재사용되지 않을 수 있습니다.
-            중요 수치는 별도 문서에 저장해 두는 것을 권장합니다.
+            홈에서 입력한 비교 금액은 같은 탭에서 상세 비교표를 열면 이어집니다. 사이트는 이 값을 주소나 별도 데이터베이스에 기록하지 않습니다. 페이지를 새로 불러오면 비교표는 기본 예시로 돌아갑니다. 직접 인쇄하거나 PDF로 저장한 자료와 복사한 문안에는 입력한 금액이 남을 수 있습니다.
+          </p>
+          <p className="mb-3">
+            메일 앱에서 제보를 직접 보내면 운영자는 회신 주소와 본문 등 사용자가 발송한 내용을 받습니다. 오류 확인과 회신에 필요한 정보만 보내 주세요. 문의 메일의 삭제 요청은 위 운영자 이메일로 보내실 수 있습니다.
           </p>
           <ul className="list-disc list-inside space-y-2 text-slate-600 bg-slate-50 p-6 rounded-xl border border-slate-100 glassmorphism glass-panel">
             <li>민감한 주민번호·계좌번호 등 불필요한 개인정보는 입력하지 마세요.</li>
@@ -93,6 +92,6 @@ export default function PrivacyPage() {
         </section>
 
       </div>
-    </main>
+    </article>
   );
 }

@@ -1,69 +1,56 @@
-import type { Metadata } from 'next';
 import Link from 'next/link';
 
-export const metadata: Metadata = {
-  title: '문의·오류 제보',
-  description:
-    'law-calc.kr 계산 오류 신고, 법령 반영 요청, 제휴 및 일반 문의 안내. 영업일 기준 48시간 이내 확인합니다.',
-  alternates: {
-    canonical: 'https://law-calc.kr/contact',
-  },
+export const metadata = {
+  title: '문의 및 오류 제보',
+  description: '계산 오류나 법령 개정 사항을 운영자에게 알리는 방법과 안전하게 예시를 작성하는 요령입니다.',
+  alternates: { canonical: '/contact' },
 };
 
-export default function ContactPage() {
+export default function Contact() {
+  const template =
+    '페이지 주소\n\n관련 기준일\n\n개인정보를 뺀 예시 입력\n\n표시된 결과 / 예상한 결과\n\n확인할 원문 주소';
   return (
-    <main className="max-w-3xl mx-auto px-4 py-24 sm:py-32">
-      <div className="mb-10 border-b border-slate-200 pb-8">
-        <h1 className="text-3xl font-bold text-slate-900 mb-4">문의·오류 제보</h1>
-        <p className="text-lg text-slate-600">
-          계산 결과 오류, 법령 개정 반영 요청, 콘텐츠 정정, 제휴 문의를 받습니다.
+    <article className="wrap section-pad info-page">
+      <p className="kicker with-rule">운영자에게 연락하기</p>
+      <h1 className="display-title">계산 결과가 다르게 나왔나요?</h1>
+      <p className="case-lead">
+        계산 과정의 오류, 법령 개정, 열리지 않는 링크를 알려 주세요. 입력칸의 실제 이름이나 사건번호 대신 비슷한
+        가상의 숫자로 알려주셔도 됩니다.
+      </p>
+      <div className="prose">
+        <h2>이렇게 적어 주시면 재현할 수 있습니다</h2>
+        <p>
+          예를 들어 “퇴직금 계산기에서 4월 1일 퇴직으로 입력했습니다. 계산기는 직전 세 달을 90일로 표시하는데
+          회사 계산서에는 91일로 적혀 있어요”라는 제보에는 퇴직 연도까지 적어 주세요. 윤년에는 2월이 하루 더
+          길기 때문입니다.
+        </p>
+        <p>
+          급여명세서 원본, 계좌번호, 연락처, 상대방의 신상정보나 진료기록을 보내지 마세요. 사건 수임과 개별
+          자문은 받지 않습니다.
+        </p>
+        <h2>문의 주소</h2>
+        <p>
+          <a href="mailto:sublimernj@gmail.com">sublimernj@gmail.com</a>
         </p>
       </div>
-
-      <div className="space-y-10 text-slate-700 text-[15px] leading-relaxed">
-        <section className="bg-teal-800 text-white p-8 rounded-2xl">
-          <h2 className="text-lg font-bold mb-3">이메일</h2>
-          <p className="text-slate-300 mb-4 text-sm">
-            제목에 해당 계산기 이름(예: 퇴직금 계산기)과 문제 요약을 적어 주시면 더 빠르게 확인합니다.
-          </p>
-          <a
-            href="mailto:sublimernj@gmail.com?subject=[law-calc.kr]%20문의"
-            className="font-mono text-teal-100 hover:underline text-lg"
-          >
-            sublimernj@gmail.com
-          </a>
-          <p className="mt-4 text-xs text-slate-400">통상 영업일 기준 48시간 이내 확인합니다.</p>
-        </section>
-
-        <section>
-          <h2 className="text-xl font-bold text-slate-900 mb-4">이런 제보를 환영합니다</h2>
-          <ul className="list-disc list-inside space-y-2 text-slate-600">
-            <li>계산 공식·세율·요율이 현행 법령과 다른 경우</li>
-            <li>가이드·FAQ 문구가 오해를 유발하는 경우</li>
-            <li>링크 오류, 접근성 문제, 개인정보 관련 요청</li>
-            <li>새로운 계산기 추가 제안</li>
-          </ul>
-        </section>
-
-        <section>
-          <h2 className="text-xl font-bold text-slate-900 mb-4">처리 원칙</h2>
-          <p className="mb-3">
-            law-calc.kr은 변호사·노무사·세무사 사무소가 아니며, 이메일을 통한 개별 법률 자문은 제공하지
-            않습니다. 오류 신고는 도구 개선에만 사용됩니다.
-          </p>
-          <p className="text-sm text-slate-600">
-            운영 주체와 검증 방식은{' '}
-            <Link href="/about" className="text-teal-800 hover:underline">
-              소개
-            </Link>
-            ·
-            <Link href="/editorial-policy" className="text-teal-800 hover:underline">
-              편집 정책
-            </Link>
-            페이지를 참고해 주세요.
-          </p>
-        </section>
+      <a
+        className="solid-link"
+        href={
+          'mailto:sublimernj@gmail.com?subject=' +
+          encodeURIComponent('[law-calc.kr] 오류 제보') +
+          '&body=' +
+          encodeURIComponent(template)
+        }
+      >
+        제보 양식으로 메일 앱 열기 ↗
+      </a>
+      <div className="prose">
+        <p>작성 화면만 열립니다. 내용을 검토한 뒤 직접 보내세요.</p>
+        <p>
+          <Link href="/changelog">최근 수정 사항</Link> · <Link href="/editorial-policy">검증 절차</Link> ·{' '}
+          <Link href="/privacy">개인정보 처리 안내</Link>
+        </p>
       </div>
-    </main>
+    </article>
   );
 }

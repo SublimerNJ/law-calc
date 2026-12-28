@@ -1,5 +1,6 @@
 'use client';
 
+import { ActionInsight } from '@/components/ui/ActionInsight';
 import Link from 'next/link';
 import { useState, type ChangeEvent } from 'react';
 import CalculatorLayout from '@/components/ui/CalculatorLayout';
@@ -388,6 +389,7 @@ ${formatNumber(result.baseEstate)}원 = ${formatNumber(parseMoney(estateAtDeath)
           </p>
         </div>
       </section>
+      {result && <ActionInsight calculatorId="forced-heirship" />}
     </CalculatorLayout>
   );
 }
