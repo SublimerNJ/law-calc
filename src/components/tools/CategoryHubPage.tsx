@@ -73,15 +73,15 @@ export default function CategoryHubPage({ category, content, tools }: CategoryHu
               return (
                 <article
                   key={tool.id}
-                  className="rounded-2xl border border-stone-200 bg-white p-5 sm:p-6 hover:border-stone-300 transition-colors"
+                  className="flex flex-col rounded-2xl border border-stone-200 bg-white p-5 sm:p-6"
                 >
                   <h3 className="text-base font-bold text-zinc-900 leading-relaxed">{note}</h3>
-                  <p className="text-sm text-zinc-600 mt-2 leading-relaxed">
+                  <p className="text-sm text-zinc-600 mt-2 mb-4 leading-relaxed">
                     {tool.description}
                   </p>
                   <Link
                     href={tool.route}
-                    className="inline-flex mt-4 text-sm font-semibold text-teal-900 hover:underline underline-offset-2"
+                    className="tool-button mt-auto sm:self-start"
                   >
                     {tool.name} 열기
                   </Link>

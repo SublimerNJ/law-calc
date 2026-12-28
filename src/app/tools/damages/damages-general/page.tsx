@@ -325,13 +325,13 @@ ${formatNumber(result.documentedDamage)} × (1 - ${result.faultRatio}%) = ${form
       <section className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-4">
         <h2 className="text-sm font-semibold text-slate-900 mb-2">다른 손해 항목을 따로 검산하려면</h2>
         <div className="flex flex-wrap gap-3 text-sm">
-          <Link className="text-teal-800 hover:underline" href="/tools/damages/lost-income">
+          <Link className="tool-button" href="/tools/damages/lost-income">
             일실수입 단계별 검산
           </Link>
-          <Link className="text-teal-800 hover:underline" href="/tools/damages/medical-malpractice">
+          <Link className="tool-button" href="/tools/damages/medical-malpractice">
             의료사고 재산상 손해
           </Link>
-          <Link className="text-teal-800 hover:underline" href="/tools/traffic/accident-settlement">
+          <Link className="tool-button" href="/tools/traffic/accident-settlement">
             교통사고 책임보험 한도
           </Link>
         </div>

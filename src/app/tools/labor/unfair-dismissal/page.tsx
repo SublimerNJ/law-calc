@@ -233,8 +233,7 @@ export default function UnfairDismissalPage() {
         </p>
         <Link
           href="/tools/labor/dismissal-notice"
-          className="mt-2 inline-block text-sm font-medium hover:underline cursor-pointer focus:outline-none focus:ring-2 focus:ring-brand-primary focus:ring-offset-2 min-h-[44px] min-w-[44px]"
-          style={{ color: category.color }}
+          className="mt-2 tool-button"
         >
           → 해고예고수당 계산기로 이동
         </Link>

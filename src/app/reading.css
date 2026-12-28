@@ -103,6 +103,20 @@ summary {
 .head-popup a {
   padding: 13px 0;
 }
+.head-nav a[href='/tools'],
+.section-bar > a[href='/tools'] {
+  padding: 10px 16px;
+  border-radius: 8px;
+  background: var(--pine);
+  color: white;
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+}
+.head-nav a[href='/tools']:hover,
+.section-bar > a[href='/tools']:hover {
+  background: #073b32;
+}
 .mast {
   background: linear-gradient(100deg, #f1f2e8, #f9f8f0 60%, #ecefe3);
   border-bottom: 1px solid var(--rule);
@@ -254,17 +268,48 @@ summary {
 }
 .shortcuts {
   flex-wrap: wrap;
-  gap: 8px 18px;
-  font-size: 13px;
-  color: #43574e;
+  gap: 8px;
   margin-top: 14px;
 }
-.shortcuts a:hover,
+.tool-button,
+.shortcuts a,
+.sector-grid li a,
+.directory li strong {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 9px 12px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--pine);
+  word-break: keep-all;
+  text-align: center;
+}
+.tool-button,
+.shortcuts a,
+.sector-grid li a,
+.directory li strong,
+.plan-links a {
+  background: white;
+  border: 1px solid #a8beb4;
+  border-radius: 8px;
+  box-shadow: 0 2px 0 #173d3212;
+}
+.tool-button:is(:hover, :focus-visible, :active),
+.shortcuts a:is(:hover, :focus-visible, :active),
+.sector-grid li a:is(:hover, :focus-visible, :active),
+.directory li a:is(:hover, :focus-visible, :active) strong,
+.plan-links a:is(:hover, :focus-visible, :active) {
+  background: #e6f1eb;
+  border-color: var(--pine);
+}
 .guide-rows a:hover,
-.sector-grid a:hover,
+.sector-grid h3 a:hover,
 .edition a:hover h3,
 .reading-list a:hover :is(h2, h3),
-.directory a:hover strong,
+.directory h2 a:hover,
 .case-links a:hover {
   color: var(--pine);
   text-decoration: underline;
@@ -495,10 +540,7 @@ summary {
 .sector-grid ul {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px 15px;
-  font-size: 14px;
-  line-height: 1.75;
-  color: #324944;
+  gap: 8px;
 }
 .guide-rows a {
   border-top: 1px solid var(--rule);
@@ -596,11 +638,14 @@ summary {
 }
 .directory li a {
   display: grid;
-  grid-template-columns: minmax(160px, 1fr) 1.9fr;
-  gap: 16px;
-  padding: 18px 0;
+  grid-template-columns: minmax(200px, 1fr) 1.85fr;
+  gap: 20px;
+  padding: 13px 0;
   border-bottom: 1px solid var(--rule);
-  align-items: baseline;
+  align-items: center;
+}
+.directory li strong {
+  font-size: 15px;
 }
 .directory li:first-child a {
   padding-top: 4px;
@@ -823,6 +868,10 @@ summary {
   text-decoration: none;
 }
 @media (max-width: 1023px) {
+  .head-nav {
+    gap: 16px;
+    font-size: 14px;
+  }
   .article-grid,
   .edition,
   .directory section {
@@ -900,10 +949,6 @@ summary {
   .search-input input::placeholder {
     font-size: 14px;
   }
-  .shortcuts {
-    font-size: 12.5px;
-    gap: 6px 14px;
-  }
   .quick-tabs button {
     font-size: 13px;
     padding: 5px 0 11px;
@@ -956,7 +1001,7 @@ summary {
   }
   .directory li a {
     grid-template-columns: minmax(0, 1fr);
-    gap: 6px;
+    gap: 8px;
   }
   .directory section,
   .edition {
@@ -976,6 +1021,12 @@ summary {
   .calc-panel input:not([type='radio'], [type='checkbox']),
   .calc-panel select {
     font-size: 16px;
+  }
+}
+@media (max-width: 400px), (min-width: 768px) and (max-width: 860px) {
+  .shortcuts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 @media (min-width: 768px) {

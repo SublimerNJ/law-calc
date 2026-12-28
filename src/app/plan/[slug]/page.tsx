@@ -48,11 +48,11 @@ export default async function PlanPage({ params }: Props) {
         </div>
         <div>
           <h2 className="font-bold mb-3">항목별 상세 계산</h2>
-          <nav className="flex flex-wrap gap-x-5 gap-y-3 text-sm text-teal-900 underline underline-offset-4">
+          <nav className="flex flex-wrap gap-2">
             {ids.map((id) => {
               const t = TOOLS.find((t) => t.id === id)!;
               return (
-                <Link key={id} href={t.route}>
+                <Link key={id} href={t.route} className="tool-button">
                   {t.name}
                 </Link>
               );

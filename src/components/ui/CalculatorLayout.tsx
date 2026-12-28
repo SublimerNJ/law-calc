@@ -257,7 +257,13 @@ export default function CalculatorLayout({ tool, category, children, onExample }
             <section className="grid gap-4">
               <nav aria-label="함께 쓸 도구" className="lg:hidden print:hidden">
                 <h2 className="text-sm font-bold mb-2">관련 도구</h2>
-                <ul className="flex gap-3 flex-wrap">{TOOLS.filter(t=>tool.relatedTools?.includes(t.id)).map(t=><li key={t.id}><Link href={t.route} className="text-sm text-teal-800 underline underline-offset-4">{relatedLabels[t.id]??t.name}</Link></li>)}</ul>
+                <ul className="flex gap-2 flex-wrap">
+                  {TOOLS.filter(t => tool.relatedTools?.includes(t.id)).map(t => (
+                    <li key={t.id}>
+                      <Link href={t.route} className="tool-button">{relatedLabels[t.id] ?? t.name}</Link>
+                    </li>
+                  ))}
+                </ul>
               </nav>
               <p className="rounded-xl border border-stone-200 bg-stone-100/80 p-4 text-xs text-zinc-600 leading-relaxed">
                 {buildCalculatorDisclaimer(tool, reviewedAt)}
@@ -291,7 +297,7 @@ export default function CalculatorLayout({ tool, category, children, onExample }
             {tool.relatedTools && tool.relatedTools.length > 0 && (
               <div className="rounded-2xl border border-stone-200 bg-white p-5 shadow-[var(--shadow-card)]">
                 <h2 className="text-base font-bold text-zinc-900 mb-3">관련 계산기</h2>
-                <ul className="space-y-1">
+                <ul className="space-y-2">
                   {tool.relatedTools.map((rid) => {
                     const related = TOOLS.find((t) => t.id === rid);
                     if (!related) return null;
@@ -299,7 +305,7 @@ export default function CalculatorLayout({ tool, category, children, onExample }
                       <li key={rid}>
                         <Link
                           href={related.route}
-                          className="block text-sm text-zinc-600 hover:text-teal-900 hover:bg-stone-50 px-2 py-2 rounded-[8px] transition-colors font-medium"
+                          className="tool-button w-full"
                         >
                           {relatedLabels[related.id] ?? related.name}
                         </Link>

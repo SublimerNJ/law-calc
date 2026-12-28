@@ -231,7 +231,7 @@ DTI = (주담대 연간 원리금 + 기타대출 연간 이자) ÷ 연소득 × 
           <p><strong className="text-slate-900">DTI</strong>: 주담대 원리금 + 기타 대출 <u>이자만</u> 합계 ÷ 연소득</p>
           <p><strong className="text-slate-900">DSR</strong>: 모든 대출의 원금 + 이자 <u>전체</u> 상환액 ÷ 연소득</p>
         </div>
-        <Link href="/tools/realty/dsr" className="mt-3 inline-block text-sm font-medium hover:underline cursor-pointer focus:outline-none focus:ring-2 focus:ring-brand-primary focus:ring-offset-2 min-h-[44px] min-w-[44px]" style={{ color: category.color }}>
+        <Link href="/tools/realty/dsr" className="mt-3 tool-button">
           → DSR 계산기로 이동
         </Link>
       </div>

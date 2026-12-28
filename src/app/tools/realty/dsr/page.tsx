@@ -221,7 +221,7 @@ DSR                ${result.dsr}%
           <p><strong className="text-slate-900">DSR</strong>: 모든 대출의 원금 + 이자 상환액 합계 ÷ 연소득</p>
           <p><strong className="text-slate-900">DTI</strong>: 주담대 원리금 + 기타 대출 이자만 합계 ÷ 연소득</p>
         </div>
-        <Link href="/tools/realty/dti" className="mt-3 inline-block text-sm font-medium hover:underline cursor-pointer focus:outline-none focus:ring-2 focus:ring-brand-primary focus:ring-offset-2 min-h-[44px] min-w-[44px]" style={{ color: category.color }}>
+        <Link href="/tools/realty/dti" className="mt-3 tool-button">
           → DTI 계산기로 이동
         </Link>
       </div>

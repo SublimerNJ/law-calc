@@ -56,7 +56,7 @@ export default function PublicDefenderPage() {
           {question === 'protection' && <p><strong>형사소송법 제33조 제3항</strong><br />법원이 나이·지능·교육 정도 등을 고려해 권리보호에 필요하다고 인정하면 피고인의 명시적 의사에 반하지 않는 범위에서 선정해야 합니다. 공소장을 읽거나 절차를 이해하기 어려운 사정을 구체적으로 설명하세요.</p>}
           {question === 'other' && <p>이 화면만으로 선정 가능성을 판단하기 어렵습니다. 현재 절차와 변호인 선임 상태를 담당 기관에 알리고 해당 단계의 지원 방법을 확인하세요.</p>}
         </div>
-        <Link href="/tools/misc/legal-aid" className="block text-teal-800 underline">대한법률구조공단의 상담과 소송대리 기준 확인</Link>
+        <Link href="/tools/misc/legal-aid" className="tool-button">대한법률구조공단의 상담과 소송대리 기준 확인</Link>
       </div>
       {(question === 'request' || question === 'protection' || (question === 'mandatory' && ground)) && <ActionInsight calculatorId="public-defender" />}
     </CalculatorLayout>

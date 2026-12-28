@@ -34,7 +34,7 @@ export default function PlanIndex() {
             {p.tools.slice(0, 3).map((id) => {
               const t = TOOLS.find((t) => t.id === id)!;
               return (
-                <Link key={id} href={t.route} className="text-sm text-teal-900 underline underline-offset-4">
+                <Link key={id} href={t.route} className="tool-button">
                   {t.name}
                 </Link>
               );

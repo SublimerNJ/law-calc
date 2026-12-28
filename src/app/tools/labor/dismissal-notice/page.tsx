@@ -66,7 +66,7 @@ export default function DismissalNoticePage() {
           {result.payableDays > 0 && <ActionInsight calculatorId="dismissal-notice" amount={result.allowance} />}
         </section>
       )}
-      <Link href="/tools/labor/unfair-dismissal" className="mt-6 inline-block text-sm text-teal-800 underline">부당해고 기간의 임금상당액도 따로 계산하기</Link>
+      <Link href="/tools/labor/unfair-dismissal" className="mt-6 tool-button">부당해고 기간의 임금상당액도 따로 계산하기</Link>
     </CalculatorLayout>
   );
 }
