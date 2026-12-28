@@ -1035,6 +1035,25 @@ summary {
   h4 {
     break-after: avoid;
   }
+  .article-grid .case-lab,
+  .article-grid .prep-list {
+    padding: 12px 16px;
+  }
+  .article-grid #records,
+  .article-grid .source-notes,
+  .article-grid .source-notes h2,
+  .article-grid .source-notes > div {
+    margin-top: 12px;
+  }
+  .article-grid .source-notes {
+    break-inside: avoid;
+  }
+  .article-grid .prep-list label {
+    padding-block: 4px;
+  }
+  .article-grid .source-notes li {
+    margin-top: 6px;
+  }
   .bar-track,
   .bar-track div,
   progress {

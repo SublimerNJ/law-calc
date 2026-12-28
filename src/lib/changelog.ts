@@ -25,6 +25,26 @@ const commitSource = (commit: string): ChangelogSource => ({
 export const CHANGELOG_ENTRIES: readonly ChangelogEntry[] = [
   {
     date: '2026-12-28',
+    title: '판례 12건의 판단 근거와 금액이 달라지는 조건을 비교할 수 있습니다',
+    summary: '판결에서 다룬 사실과 가상 예시를 구분했습니다. 각 해설의 사건번호를 누르면 원문이 열립니다.',
+    changes: [
+      '손해배상, 노동, 민사·가사 판례에서 쟁점과 확인할 자료를 정리했습니다. 가상 사례의 기간이나 금액을 바꾸면 두 조건의 차이를 바로 볼 수 있습니다.',
+      '소송비용, 주택 매수, 근로수당, 일실수입을 비교하는 표를 추가했습니다. 55개 도구에 입력 전 확인할 자료를 정리하고 실무 가이드 10편을 고쳤습니다.',
+      '퇴직금은 1일 통상임금을 입력하면 평균임금과 비교해 더 높은 값을 적용합니다. 출산전후휴가 급여는 고용보험과 회사가 부담하는 금액을 나눠 표시합니다.',
+      '고가주택 양도세 예시에서 1세대 1주택 요건 충족을 가정하고 보유 기간과 거주 기간을 각각 반영합니다.',
+    ],
+    commit: '246f702',
+    commitUrl: `${REPOSITORY_URL}/commit/246f702`,
+    sources: [
+      commitSource('246f702'),
+      { label: '대법원 2024다284302 · 야간수당과 일실수입', href: 'https://www.law.go.kr/LSW/precInfoP.do?precSeq=609441' },
+      { label: '근로기준법 제2조 · 평균임금', href: 'https://www.law.go.kr/lsLinkProc.do?chrClsCd=010202&joNo=000200&lsNm=근로기준법&mode=10' },
+      { label: '고용24 · 출산전후휴가 급여', href: 'https://m.work24.go.kr/cm/c/f/1100/selecSystInfo.do?systClId=SC00000296&systId=SI00000407' },
+      { label: '국세청 · 고가주택 양도차익 계산', href: 'https://nts.go.kr/nts/cm/cntnts/cntntsView.do?cntntsId=8799&mi=12271' },
+    ],
+  },
+  {
+    date: '2026-12-28',
     title: '부상 일실수입과 소송비용 계산을 고치고 도구별 예시를 정리했습니다',
     summary: '부상 사례의 예상 소득 손실을 두 방식으로 비교할 수 있습니다. 법원 비용은 절차별 송달 횟수와 단가를 구분했습니다.',
     changes: [
