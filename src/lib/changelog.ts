@@ -25,6 +25,24 @@ const commitSource = (commit: string): ChangelogSource => ({
 export const CHANGELOG_ENTRIES: readonly ChangelogEntry[] = [
   {
     date: '2026-12-28',
+    title: '내 상황에 맞게 금액과 기한을 비교하고 계산 근거를 저장할 수 있습니다',
+    summary: '판결 46건과 결정 6건의 해설을 제공하고, 기존 도구 55개에서 예시 110개를 직접 실행할 수 있게 했습니다.',
+    changes: [
+      '교통사고 합의안, 퇴직 정산, 보증금 반환과 소송 실익을 비교하고 이혼·상속 재산을 나눠 보는 계산표를 추가했습니다. 입력값과 산식, 관련 법령을 함께 인쇄할 수 있습니다.',
+      '지급명령 이의신청과 항소, 상속·재산분할 기한을 달력으로 계산합니다. 주말과 2026~2027년의 공휴일을 반영하며 준비할 자료도 확인할 수 있습니다.',
+      '구직급여의 일수와 임금 산정 기간을 구분하고 육아휴직 연장 요건을 적용했습니다. 교통사고 책임보험의 부상과 후유장애 한도를 각각 계산합니다.',
+      '브라우저 탭과 홈 화면 아이콘을 법률 계산기의 저울 그림으로 바꿨습니다.',
+    ],
+    commit: '2cb81e0',
+    commitUrl: `${REPOSITORY_URL}/commit/2cb81e0`,
+    sources: [
+      commitSource('2cb81e0'),
+      { label: '대법원 2020다230857 · 책임보험의 부상과 후유장애', href: 'https://www.law.go.kr/LSW/precInfoP.do?precSeq=223807' },
+      { label: '고용24 육아휴직급여', href: 'https://www.work24.go.kr/cm/c/f/1100/selecSystInfo.do?systClId=SC00000251&systId=SI00000571' },
+    ],
+  },
+  {
+    date: '2026-12-28',
     title: '판례 12건의 판단 근거와 금액이 달라지는 조건을 비교할 수 있습니다',
     summary: '판결에서 다룬 사실과 가상 예시를 구분했습니다. 각 해설의 사건번호를 누르면 원문이 열립니다.',
     changes: [

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { CHANGELOG_ENTRIES, CHANGELOG_LAST_MODIFIED, getChangelogEntry } from './changelog';
 
 const EXPECTED_COMMITS = [
+  '2cb81e0',
   '246f702',
   'd246670',
   '4953df7',
