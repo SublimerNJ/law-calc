@@ -39,10 +39,10 @@ export default function LoanInterestPage() {
     setWarning(null);
     const p = parseInt(principal, 10);
     const r = parseFloat(rate);
-    const d = parseInt(days, 10);
+    const d = Number(days);
 
-    if (!principal || !p || p <= 0) {
-      setError('대여 원금을 입력해주세요.');
+    if (!principal || !Number.isSafeInteger(p) || p < 100_000) {
+      setError('개인 간 대여 원금 10만 원 이상만 계산합니다. 10만 원 미만은 이자제한법 제2조 제5항의 예외가 있습니다.');
       setResult(null);
       return;
     }
@@ -59,7 +59,7 @@ export default function LoanInterestPage() {
       return;
     }
 
-    if (!days || days.trim() === '' || isNaN(d) || d < 1) {
+    if (!days || days.trim() === '' || !Number.isSafeInteger(d) || d < 1) {
       setError('대여 기간을 1일 이상으로 입력해주세요.');
       setResult(null);
       return;
@@ -125,7 +125,7 @@ export default function LoanInterestPage() {
         )}
         {warning && <p className="text-orange-500 text-sm mb-3">{warning}</p>}
 
-        <button aria-label="Action button"
+        <button
           onClick={handleCalculate}
           className="w-full py-3 rounded-lg font-semibold text-white transition-opacity hover:opacity-90"
           style={{ backgroundColor: category.color }}
@@ -173,9 +173,9 @@ export default function LoanInterestPage() {
 
           {result.isExceeded && (
             <div className="mb-4">
-              <p className="text-sm text-slate-600 mb-1">이자제한법 위반 초과이자</p>
+              <p className="text-sm text-slate-600 mb-1">상한을 넘는 이자 차액</p>
               <p className="text-lg font-semibold" style={{ color: '#ef4444' }}>
-                {formatNumber(result.excessInterest)}원 (무효)
+                {formatNumber(result.excessInterest)}원
               </p>
             </div>
           )}

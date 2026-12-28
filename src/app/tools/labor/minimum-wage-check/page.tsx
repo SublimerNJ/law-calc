@@ -104,7 +104,7 @@ export default function MinimumWageCheckPage() {
 
         {/* Tab toggle */}
         <div className="flex mb-6 bg-white rounded-lg p-1 glassmorphism glass-panel">
-          <button aria-label="Action button"
+          <button
             onClick={() => handleModeChange('monthly')}
             className="flex-1 py-2 rounded-md text-sm font-semibold transition-colors"
             style={{
@@ -114,7 +114,7 @@ export default function MinimumWageCheckPage() {
           >
             월급 기준
           </button>
-          <button aria-label="Action button"
+          <button
             onClick={() => handleModeChange('hourly')}
             className="flex-1 py-2 rounded-md text-sm font-semibold transition-colors"
             style={{
@@ -185,7 +185,7 @@ export default function MinimumWageCheckPage() {
         {error && <p className="text-red-500 text-sm mb-3">{error}</p>}
         {warning && <p className="text-orange-500 text-sm mb-3">{warning}</p>}
 
-        <button aria-label="Action button"
+        <button
           onClick={handleCalculate}
           className="w-full py-3 rounded-lg font-semibold text-white transition-opacity hover:opacity-90"
           style={{ backgroundColor: category.color }}

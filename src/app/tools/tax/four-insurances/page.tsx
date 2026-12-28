@@ -23,7 +23,7 @@ function parseAmount(s: string): number {
 // 건강보험: 국민건강보험법 시행령 제44조 — 직장 보험료율 1만분의 719(노사 합산 7.19%, 각 3.595%)
 // 장기요양: 노인장기요양보험법 시행령 제4조 100만분의 9,448 ÷ 건보 7.19% = 13.14%(건보료 대비)
 const PENSION_RATE = 0.0475;
-const PENSION_CAP = 6_370_000;
+const PENSION_CAP = 6_590_000;
 const HEALTH_RATE = 0.03595;
 const LONGTERM_RATE = 0.1314;
 const EMPLOYMENT_EMPLOYEE = 0.009;
@@ -64,7 +64,7 @@ export default function FourInsurancesPage() {
       setWarning('월 급여가 5,000만원을 초과합니다. 입력값을 확인해주세요.');
     }
 
-    const pensionBase = Math.min(monthlySalary, PENSION_CAP);
+    const pensionBase = Math.min(Math.max(410_000, Math.floor(monthlySalary / 1000) * 1000), PENSION_CAP);
     const pensionEmployee = Math.floor(pensionBase * PENSION_RATE);
     const pensionEmployer = Math.floor(pensionBase * PENSION_RATE);
 
@@ -111,7 +111,7 @@ export default function FourInsurancesPage() {
         {error && <p className="text-red-500 text-sm mb-3">{error}</p>}
         {warning && <p className="text-orange-500 text-sm mb-3">{warning}</p>}
 
-        <button aria-label="Action button"
+        <button
           onClick={handleCalculate}
           className="w-full py-3 rounded-xl font-semibold text-slate-900 transition-all"
           style={{ backgroundColor: category.color }}
@@ -171,12 +171,12 @@ export default function FourInsurancesPage() {
             </div>
 
             <div className="mt-3 p-3 rounded-lg bg-surface-50 glassmorphism glass-panel">
-              <p className="text-xs text-gray-500">* 장기요양보험 요율은 건강보험료의 13.14% | 국민연금 월 상한 {formatNumber(PENSION_CAP)}원</p>
+              <p className="text-xs text-gray-500">* 장기요양보험 요율은 건강보험료의 13.14% | 국민연금 기준소득월액 상한 {formatNumber(PENSION_CAP)}원</p>
             </div>
 
             <div className="mt-4 p-3 rounded-lg bg-surface-50 text-xs text-gray-500 glassmorphism glass-panel">
               <p className="font-semibold text-slate-600 mb-1">법적 근거</p>
-              <p>국민연금법, 국민건강보험법, 고용보험법, 산업재해보상보험법 (2026년 요율). 국민연금 상한 월 637만원. 실제 보험료와 다를 수 있으며, 참고용으로만 활용하시기 바랍니다.</p>
+              <p>국민연금법, 국민건강보험법, 고용보험법, 산업재해보상보험법 (2026년 요율). 2026년 7월부터 국민연금 기준소득월액은 41만~659만 원입니다. 실제 보험료와 다를 수 있으며, 참고용으로만 활용하시기 바랍니다.</p>
             </div>
           </div>
           <ActionInsight calculatorId="four-insurances" amount={result.totalEmployee} />

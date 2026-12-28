@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import CalculatorLayout from '@/components/ui/CalculatorLayout';
 import { TOOLS, CATEGORIES } from '@/lib/tools-data';
-import { ActionInsight } from '@/components/ui/ActionInsight';
+import { earnedIncomeDeduction, earnedIncomeTaxCredit, ordinaryCardDeduction, ordinaryMedicalCredit } from '@/lib/calc/year-end-tax';
 
 const tool = TOOLS.find(t => t.id === 'year-end-tax')!;
 const category = CATEGORIES.find(c => c.id === 'tax')!;
@@ -13,20 +13,7 @@ function formatNumber(n: number): string {
 }
 
 function parseAmount(s: string): number {
-  const v = parseInt(s.replace(/[^0-9]/g, ''), 10);
-  return isNaN(v) ? 0 : v;
-}
-
-/** 근로소득공제 (소득세법 제47조 제1항, 한도 2,000만원) */
-function earnedIncomeDeduction(gross: number): number {
-  let deduction: number;
-  if (gross <= 5_000_000) deduction = gross * 0.7;
-  else if (gross <= 15_000_000) deduction = 3_500_000 + (gross - 5_000_000) * 0.4;
-  else if (gross <= 45_000_000) deduction = 7_500_000 + (gross - 15_000_000) * 0.15;
-  else if (gross <= 100_000_000) deduction = 12_450_000 + (gross - 45_000_000) * 0.05;
-  else deduction = 14_750_000 + (gross - 100_000_000) * 0.02;
-  // 한도: 2,000만원 (소득세법 제47조 제1항 단서)
-  return Math.min(deduction, 20_000_000);
+  return /^\d*$/.test(s) ? Number(s) : NaN;
 }
 
 /** 소득세 산출세액 (2026 누진세율) */
@@ -53,24 +40,6 @@ function incomeTax(taxableIncome: number): number {
   return Math.floor(tax);
 }
 
-/**
- * 근로소득세액공제 (소득세법 제59조)
- * 한도는 총급여액 기준: 3,300만원 이하 74만원, 7,000만원 이하 66만원, 초과 50만원
- */
-function earnedIncomeTaxCredit(computed: number, grossPay: number): number {
-  if (computed <= 0) return 0;
-  let credit: number;
-  if (computed <= 1_300_000) {
-    credit = computed * 0.55;
-  } else {
-    credit = 715_000 + (computed - 1_300_000) * 0.3;
-  }
-  // 한도 (총급여액 기준, 소득세법 제59조 제2항)
-  if (grossPay <= 33_000_000) return Math.min(credit, 740_000);
-  if (grossPay <= 70_000_000) return Math.min(credit, 660_000);
-  return Math.min(credit, 500_000);
-}
-
 export default function YearEndTaxPage() {
   // 소득
   const [grossPay, setGrossPay] = useState('');
@@ -78,6 +47,7 @@ export default function YearEndTaxPage() {
 
   // 소득공제
   const [dependents, setDependents] = useState('1');
+  const [cardChildren, setCardChildren] = useState('0');
   const [creditCardUsage, setCreditCardUsage] = useState('');
   const [debitCardUsage, setDebitCardUsage] = useState('');
   const [pensionPaid, setPensionPaid] = useState('');
@@ -88,7 +58,7 @@ export default function YearEndTaxPage() {
   const [educationExpense, setEducationExpense] = useState('');
   const [donation, setDonation] = useState('');
   const [rentPaid, setRentPaid] = useState('');
-  const [childrenUnder20, setChildrenUnder20] = useState('0');
+  const [creditChildren, setCreditChildren] = useState('0');
 
   const [error, setError] = useState<string | null>(null);
   const [warning, setWarning] = useState<string | null>(null);
@@ -99,6 +69,8 @@ export default function YearEndTaxPage() {
     earnedIncome: number;
     basicDeduction: number;
     cardDeduction: number;
+    pension: number;
+    health: number;
     taxableIncome: number;
     computedTax: number;
     earnedCredit: number;
@@ -130,7 +102,7 @@ export default function YearEndTaxPage() {
       setWarning('총급여액이 5억원을 초과합니다. 입력값을 확인해주세요.');
     }
 
-    const deps = parseInt(dependents, 10) || 1;
+    const deps = parseAmount(dependents);
     const creditCard = parseAmount(creditCardUsage);
     const debitCard = parseAmount(debitCardUsage);
     const pension = parseAmount(pensionPaid);
@@ -139,33 +111,28 @@ export default function YearEndTaxPage() {
     const education = parseAmount(educationExpense);
     const don = parseAmount(donation);
     const rent = parseAmount(rentPaid);
-    const children = parseInt(childrenUnder20, 10) || 0;
+    const children = parseAmount(creditChildren);
+    const cardChildCount = parseAmount(cardChildren);
+    if (![gross, withheld, deps, creditCard, debitCard, pension, health, medical, education, don, rent, children, cardChildCount]
+      .every(value => Number.isSafeInteger(value) && value >= 0)) {
+      setError('금액과 인원은 0 이상의 정수로 입력해 주세요.');
+      setResult(null);
+      return;
+    }
+    if (deps < 1 || Math.max(cardChildCount, children) >= deps) {
+      setError('기본공제 인원에 본인과 공제 대상 자녀를 모두 포함해 주세요.');
+      setResult(null);
+      return;
+    }
 
     // 근로소득공제
-    const earnedDeduction = Math.floor(earnedIncomeDeduction(gross));
+    const earnedDeduction = earnedIncomeDeduction(gross);
     const earnedIncome = gross - earnedDeduction;
 
     // 기본공제
     const basicDeduction = deps * 1_500_000;
 
-    // 신용카드 소득공제
-    const threshold = gross * 0.25;
-    const totalCardUsage = creditCard + debitCard;
-    let cardDeduction = 0;
-    if (totalCardUsage > threshold) {
-      const excess = totalCardUsage - threshold;
-      // 비율 적용: 신용카드 15%, 체크카드/현금 30%
-      const creditCardExcess = Math.min(creditCard, excess) * 0.15;
-      const remainExcess = Math.max(0, excess - creditCard);
-      const debitExcess = Math.min(debitCard, remainExcess) * 0.3;
-      cardDeduction = Math.floor(creditCardExcess + debitExcess);
-      // 한도
-      let limit: number;
-      if (gross <= 70_000_000) limit = 3_000_000;
-      else if (gross <= 120_000_000) limit = 2_500_000;
-      else limit = 2_000_000;
-      cardDeduction = Math.min(cardDeduction, limit);
-    }
+    const cardDeduction = ordinaryCardDeduction(gross, creditCard, debitCard, cardChildCount);
 
     // 과세표준
     const taxableIncome = Math.max(0, earnedIncome - basicDeduction - cardDeduction - pension - health);
@@ -181,10 +148,7 @@ export default function YearEndTaxPage() {
     else if (children === 2) childCredit = 550_000;
     else if (children >= 3) childCredit = 550_000 + (children - 2) * 400_000;
 
-    // 의료비세액공제: 총급여 3% 초과분의 15%, 일반의료비 한도 700만원 (소득세법 제59조의4 제2항)
-    const medicalOver = medical - gross * 0.03;
-    const medicalCredit = medicalOver > 0 ? Math.min(Math.floor(medicalOver * 0.15), 700_000) : 0;
-
+    const medicalCredit = ordinaryMedicalCredit(gross, medical);
     const educationCredit = Math.floor(education * 0.15);
 
     let donationCredit = 0;
@@ -212,6 +176,8 @@ export default function YearEndTaxPage() {
       earnedIncome,
       basicDeduction,
       cardDeduction,
+      pension,
+      health,
       taxableIncome,
       computedTax,
       earnedCredit,
@@ -232,18 +198,18 @@ export default function YearEndTaxPage() {
 
   return (
     <CalculatorLayout tool={tool} category={category}>
-      <div className="space-y-4">
+      <div className="space-y-4" onChange={() => { setResult(null); setError(null); setWarning(null); }}>
         {/* 소득 */}
         <div className="premium-card p-6">
-          <h2 className="text-lg font-semibold text-slate-900 mb-4">1. 소득 정보</h2>
+          <h2 className="text-lg font-semibold text-slate-900 mb-4">1. 2026년 귀속 소득 정보</h2>
           <div className="grid sm:grid-cols-2 gap-4">
             <div>
-              <label className={labelClass}>총급여액 (원) *</label>
-              <input type="text" className={inputClass} placeholder="예: 50,000,000" value={grossPay} onChange={e => setGrossPay(e.target.value.replace(/[^0-9]/g, ''))} />
+              <label htmlFor="year-grossPay" className={labelClass}>총급여액 (원) *</label>
+              <input id="year-grossPay" type="text" inputMode="numeric" className={inputClass} placeholder="예: 50,000,000" value={grossPay} onChange={e => setGrossPay(e.target.value.replaceAll(',', ''))} />
             </div>
             <div>
-              <label className={labelClass}>기납부 원천징수세액 (원)</label>
-              <input type="text" className={inputClass} placeholder="예: 2,000,000" value={withheldTax} onChange={e => setWithheldTax(e.target.value.replace(/[^0-9]/g, ''))} />
+              <label htmlFor="year-withheldTax" className={labelClass}>미리 낸 소득세 (지방소득세 제외, 원)</label>
+              <input id="year-withheldTax" type="text" inputMode="numeric" className={inputClass} placeholder="예: 2,000,000" value={withheldTax} onChange={e => setWithheldTax(e.target.value.replaceAll(',', ''))} />
             </div>
           </div>
         </div>
@@ -253,26 +219,32 @@ export default function YearEndTaxPage() {
           <h2 className="text-lg font-semibold text-slate-900 mb-4">2. 소득공제 항목</h2>
           <div className="grid sm:grid-cols-2 gap-4">
             <div>
-              <label className={labelClass}>부양가족 수 (본인 포함)</label>
-              <input type="text" inputMode="numeric" className={inputClass} value={dependents} onChange={e => setDependents(e.target.value.replace(/[^0-9]/g, ''))} />
+              <label htmlFor="year-dependents" className={labelClass}>기본공제 인원 (본인 포함)</label>
+              <input id="year-dependents" type="text" inputMode="numeric" className={inputClass} value={dependents} onChange={e => setDependents(e.target.value.replaceAll(',', ''))} />
             </div>
             <div>
-              <label className={labelClass}>신용카드 사용액 (원)</label>
-              <input type="text" className={inputClass} placeholder="0" value={creditCardUsage} onChange={e => setCreditCardUsage(e.target.value.replace(/[^0-9]/g, ''))} />
+              <label htmlFor="year-cardChildren" className={labelClass}>카드 공제 한도용 자녀 등 인원</label>
+              <input id="year-cardChildren" type="text" inputMode="numeric" className={inputClass} value={cardChildren} onChange={e => setCardChildren(e.target.value.replaceAll(',', ''))} />
+              <p className="mt-1 text-xs leading-relaxed text-zinc-600">본인의 기본공제 대상 직계비속 등입니다. 자녀세액공제보다 범위가 넓어 어린 자녀도 포함될 수 있습니다.</p>
             </div>
             <div>
-              <label className={labelClass}>체크카드/현금영수증 사용액 (원)</label>
-              <input type="text" className={inputClass} placeholder="0" value={debitCardUsage} onChange={e => setDebitCardUsage(e.target.value.replace(/[^0-9]/g, ''))} />
+              <label htmlFor="year-creditCardUsage" className={labelClass}>일반 신용카드 사용액 (원)</label>
+              <input id="year-creditCardUsage" type="text" inputMode="numeric" className={inputClass} placeholder="0" value={creditCardUsage} onChange={e => setCreditCardUsage(e.target.value.replaceAll(',', ''))} />
             </div>
             <div>
-              <label className={labelClass}>국민연금 납입액 (원)</label>
-              <input type="text" className={inputClass} placeholder="0" value={pensionPaid} onChange={e => setPensionPaid(e.target.value.replace(/[^0-9]/g, ''))} />
+              <label htmlFor="year-debitCardUsage" className={labelClass}>체크카드/현금영수증 사용액 (원)</label>
+              <input id="year-debitCardUsage" type="text" inputMode="numeric" className={inputClass} placeholder="0" value={debitCardUsage} onChange={e => setDebitCardUsage(e.target.value.replaceAll(',', ''))} />
             </div>
             <div>
-              <label className={labelClass}>건강보험료 (원)</label>
-              <input type="text" className={inputClass} placeholder="0" value={healthInsurance} onChange={e => setHealthInsurance(e.target.value.replace(/[^0-9]/g, ''))} />
+              <label htmlFor="year-pensionPaid" className={labelClass}>국민연금 납입액 (원)</label>
+              <input id="year-pensionPaid" type="text" inputMode="numeric" className={inputClass} placeholder="0" value={pensionPaid} onChange={e => setPensionPaid(e.target.value.replaceAll(',', ''))} />
+            </div>
+            <div>
+              <label htmlFor="year-healthInsurance" className={labelClass}>건강보험료 (원)</label>
+              <input id="year-healthInsurance" type="text" inputMode="numeric" className={inputClass} placeholder="0" value={healthInsurance} onChange={e => setHealthInsurance(e.target.value.replaceAll(',', ''))} />
             </div>
           </div>
+          <p className="mt-4 text-xs leading-relaxed text-zinc-600">전통시장·대중교통 등 특별 사용분은 제외하세요. 총급여의 25%를 신용카드부터 차감한 뒤 남은 신용카드에 15%, 체크카드와 현금영수증에 30%를 적용합니다.</p>
         </div>
 
         {/* 세액공제 */}
@@ -280,32 +252,34 @@ export default function YearEndTaxPage() {
           <h2 className="text-lg font-semibold text-slate-900 mb-4">3. 세액공제 항목</h2>
           <div className="grid sm:grid-cols-2 gap-4">
             <div>
-              <label className={labelClass}>의료비 지출액 (원)</label>
-              <input type="text" className={inputClass} placeholder="0" value={medicalExpense} onChange={e => setMedicalExpense(e.target.value.replace(/[^0-9]/g, ''))} />
+              <label htmlFor="year-medicalExpense" className={labelClass}>일반 의료비 (실손 보전액 제외, 원)</label>
+              <input id="year-medicalExpense" type="text" inputMode="numeric" className={inputClass} placeholder="0" value={medicalExpense} onChange={e => setMedicalExpense(e.target.value.replaceAll(',', ''))} />
             </div>
             <div>
-              <label className={labelClass}>교육비 지출액 (원)</label>
-              <input type="text" className={inputClass} placeholder="0" value={educationExpense} onChange={e => setEducationExpense(e.target.value.replace(/[^0-9]/g, ''))} />
+              <label htmlFor="year-educationExpense" className={labelClass}>공제 대상 교육비 (한도 반영 후, 원)</label>
+              <input id="year-educationExpense" type="text" inputMode="numeric" className={inputClass} placeholder="0" value={educationExpense} onChange={e => setEducationExpense(e.target.value.replaceAll(',', ''))} />
             </div>
             <div>
-              <label className={labelClass}>기부금 (원)</label>
-              <input type="text" className={inputClass} placeholder="0" value={donation} onChange={e => setDonation(e.target.value.replace(/[^0-9]/g, ''))} />
+              <label htmlFor="year-donation" className={labelClass}>공제 대상 일반 기부금 (한도 반영 후, 원)</label>
+              <input id="year-donation" type="text" inputMode="numeric" className={inputClass} placeholder="0" value={donation} onChange={e => setDonation(e.target.value.replaceAll(',', ''))} />
             </div>
             <div>
-              <label className={labelClass}>월세 납부액 (월, 원)</label>
-              <input type="text" className={inputClass} placeholder="0" value={rentPaid} onChange={e => setRentPaid(e.target.value.replace(/[^0-9]/g, ''))} />
+              <label htmlFor="year-rentPaid" className={labelClass}>공제 대상 월세 (12개월 납부 가정, 월액)</label>
+              <input id="year-rentPaid" type="text" inputMode="numeric" className={inputClass} placeholder="0" value={rentPaid} onChange={e => setRentPaid(e.target.value.replaceAll(',', ''))} />
             </div>
             <div>
-              <label className={labelClass}>20세 이하 자녀 수</label>
-              <input type="text" inputMode="numeric" className={inputClass} value={childrenUnder20} onChange={e => setChildrenUnder20(e.target.value.replace(/[^0-9]/g, ''))} />
+              <label htmlFor="year-creditChildren" className={labelClass}>자녀세액공제 대상 자녀·손자녀 수</label>
+              <input id="year-creditChildren" type="text" inputMode="numeric" className={inputClass} value={creditChildren} onChange={e => setCreditChildren(e.target.value.replaceAll(',', ''))} />
+              <p className="mt-1 text-xs leading-relaxed text-zinc-600">2026년에는 기본공제 대상 자녀·손자녀 중 2016년생과 그 이전 출생자만 셉니다. 2017년생은 경과규정에서 제외됩니다.</p>
             </div>
           </div>
+          <p className="mt-4 text-xs leading-relaxed text-zinc-600">의료비는 연 700만 원 한도가 있는 일반 의료비만 입력하세요. 본인·65세 이상 등 한도 예외, 난임 시술비와 표준세액공제 비교는 반영하지 않습니다.</p>
         </div>
 
-        {error && <p className="text-red-500 text-sm mb-3">{error}</p>}
+        {error && <p role="alert" className="text-red-700 text-sm mb-3">{error}</p>}
         {warning && <p className="text-orange-500 text-sm mb-3">{warning}</p>}
 
-        <button aria-label="Action button"
+        <button
           onClick={handleCalculate}
           className="w-full py-3 rounded-xl font-semibold text-slate-900 transition-all"
           style={{ backgroundColor: category.color }}
@@ -338,6 +312,10 @@ export default function YearEndTaxPage() {
               <div className="flex justify-between text-slate-600">
                 <span>(-) 신용카드 소득공제</span>
                 <span className="text-slate-900">{formatNumber(result.cardDeduction)}원</span>
+              </div>
+              <div className="flex justify-between text-slate-600">
+                <span>(-) 국민연금·건강보험료</span>
+                <span className="text-slate-900">{formatNumber(result.pension + result.health)}원</span>
               </div>
               <div className="flex justify-between font-semibold text-slate-600">
                 <span>과세표준</span>
@@ -405,6 +383,7 @@ export default function YearEndTaxPage() {
 = 근로소득금액      ${formatNumber(result.earnedIncome)}원
 (-) 기본공제        ${formatNumber(result.basicDeduction)}원
 (-) 카드소득공제    ${formatNumber(result.cardDeduction)}원
+(-) 연금·건강보험료 ${formatNumber(result.pension + result.health)}원
 ────────────────────────────────
 과세표준            ${formatNumber(result.taxableIncome)}원
 = 산출세액          ${formatNumber(result.computedTax)}원
@@ -418,42 +397,16 @@ export default function YearEndTaxPage() {
 ────────────────────────────────
 결정세액            ${formatNumber(result.finalTax)}원
 (-) 기납부세액      ${formatNumber(result.withheld)}원
-= 환급/추가납부     ${result.refund >= 0 ? '+' : ''}${formatNumber(result.refund)}원`}
+= 차감징수세액     ${formatNumber(result.finalTax - result.withheld)}원 (음수는 환급)`}
               </pre>
             </div>
 
             <div className="mt-4 p-3 rounded-lg bg-surface-50 text-xs text-gray-500 glassmorphism glass-panel">
               <p className="font-semibold text-slate-600 mb-1">법적 근거</p>
-              <p>소득세법 제47조(근로소득공제), 제50조(기본공제), 제55조(세율), 제59조(근로소득세액공제), 제59조의2(자녀세액공제), 제59조의4(의료비·교육비·월세세액공제), 제137조~제140조(연말정산). 2026년 기준. 참고용으로만 활용하시기 바랍니다.</p>
+              <p>소득세법 제47조(근로소득공제), 제50조(기본공제), 제55조(세율), 제59조(근로소득세액공제), 제59조의2(자녀세액공제), 제59조의4(특별세액공제), 조세특례제한법 제95조의2(월세액), 제126조의2(카드 사용액). 2026년 귀속 근로소득세 참고액입니다.</p>
             </div>
           </div>
         )}
-
-        {result && (
-          <ActionInsight calculatorId="year-end-tax" amount={Math.abs(result.finalTax)} />
-        )}
-
-        <div className="premium-card p-6">
-          <h2 className="text-lg font-semibold text-slate-900 mb-4">환급 극대화 팁</h2>
-          <ul className="space-y-3">
-            {[
-              { num: '1', text: '신용카드/체크카드 사용비율 최적화 (체크카드 공제율 30% > 신용 15%)' },
-              { num: '2', text: '의료비/교육비 영수증 빠짐없이 수집' },
-              { num: '3', text: '월세 세액공제 놓치지 않기' },
-              { num: '4', text: 'IRP/연금저축 세액공제 활용 (최대 900만원 한도)' },
-            ].map(item => (
-              <li key={item.num} className="flex items-start gap-3">
-                <span
-                  className="shrink-0 w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold text-slate-900"
-                  style={{ backgroundColor: category.color }}
-                >
-                  {item.num}
-                </span>
-                <span className="text-sm text-slate-600">{item.text}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
       </div>
     </CalculatorLayout>
   );

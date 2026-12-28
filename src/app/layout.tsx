@@ -58,6 +58,7 @@ export const metadata: Metadata = {
     google: process.env.NEXT_PUBLIC_GSC_VERIFICATION || undefined,
   },
   other: {
+    'google-adsense-account': 'ca-pub-4876717805321792',
     'naver-site-verification': process.env.NEXT_PUBLIC_NAVER_VERIFICATION || '',
   },
   authors: [{ name: '개인 운영', url: 'https://law-calc.kr/about' }],

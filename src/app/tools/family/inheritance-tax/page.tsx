@@ -4,54 +4,10 @@ import { useState } from 'react';
 import CalculatorLayout from '@/components/ui/CalculatorLayout';
 import { ActionInsight } from '@/components/ui/ActionInsight';
 import { TOOLS, CATEGORIES } from '@/lib/tools-data';
+import { calculateInheritanceTax } from '@/lib/calc/inheritance-tax';
 
 const tool = TOOLS.find(t => t.id === 'inheritance-tax')!;
 const category = CATEGORIES.find(c => c.id === 'family')!;
-
-interface TaxResult {
-  taxableBase: number;
-  totalDeduction: number;
-  taxableAmount: number;
-  tax: number;
-  rate: string;
-}
-
-function progressiveTax(amount: number): { tax: number; rate: string } {
-  if (amount <= 0) return { tax: 0, rate: '0%' };
-  if (amount <= 100_000_000) return { tax: amount * 0.1, rate: '10%' };
-  if (amount <= 500_000_000) return { tax: 10_000_000 + (amount - 100_000_000) * 0.2, rate: '20%' };
-  if (amount <= 1_000_000_000) return { tax: 60_000_000 + (amount - 500_000_000) * 0.3, rate: '30%' };
-  if (amount <= 3_000_000_000) return { tax: 160_000_000 + (amount - 1_000_000_000) * 0.4, rate: '40%' };
-  return { tax: 460_000_000 + (amount - 3_000_000_000) * 0.5, rate: '50%' };
-}
-
-function calculateInheritanceTax(
-  grossEstate: number,
-  hasSpouse: boolean,
-  funeralExpenses: number,
-  debts: number
-): TaxResult {
-  // 1. 과세가액
-  // 장례비 공제: 기본 한도 1,000만원 (봉안/자연장지 시 +500만원은 별도 — 상속세및증여세법 제14조 제5항)
-  const cappedFuneral = Math.min(funeralExpenses, 10_000_000);
-  const taxableBase = Math.max(0, grossEstate - debts - cappedFuneral);
-
-  // 2. 공제
-  const basicDeduction = 200_000_000;
-  const lumpSumDeduction = 500_000_000; // 일괄공제
-  const spouseDeduction = hasSpouse
-    ? Math.max(500_000_000, Math.min(grossEstate * 0.5, 3_000_000_000))
-    : 0;
-
-  // 일괄공제 vs 기초공제 중 큰 것
-  const totalDeduction = Math.max(lumpSumDeduction, basicDeduction) + spouseDeduction;
-  const taxableAmount = Math.max(0, taxableBase - totalDeduction);
-
-  // 3. 세율 적용
-  const { tax, rate } = progressiveTax(taxableAmount);
-
-  return { taxableBase, totalDeduction, taxableAmount, tax: Math.floor(tax), rate };
-}
 
 function formatNumber(n: number): string {
   return n.toLocaleString('ko-KR');
@@ -67,12 +23,14 @@ export default function InheritanceTaxPage() {
   const [hasSpouse, setHasSpouse] = useState(false);
   const [funeralExpenses, setFuneralExpenses] = useState('');
   const [debts, setDebts] = useState('');
-  const [result, setResult] = useState<TaxResult | null>(null);
+  const [result, setResult] = useState<ReturnType<typeof calculateInheritanceTax> | null>(null);
   const [error, setError] = useState('');
   const [warning, setWarning] = useState('');
 
   const handleNumberInput = (setter: (v: string) => void) => (e: React.ChangeEvent<HTMLInputElement>) => {
-    setter(e.target.value.replace(/[^0-9]/g, ''));
+    const raw = e.target.value.replace(/,/g, '');
+    if (/^\d*$/.test(raw) && Number.isSafeInteger(Number(raw))) setter(raw);
+    else { e.stopPropagation(); setResult(null); setError('원 단위 정수만 입력하세요.'); }
   };
 
   const displayValue = (raw: string) => raw ? parseInt(raw).toLocaleString('ko-KR') : '';
@@ -103,14 +61,16 @@ export default function InheritanceTaxPage() {
 
   return (
     <CalculatorLayout tool={tool} category={category}>
-      <div className="premium-card p-6 mb-4">
-        <h2 className="text-lg font-semibold text-slate-900 mb-4">계산 정보 입력</h2>
+      <div className="premium-card p-6 mb-4" onChange={() => { setResult(null); setError(''); setWarning(''); }}>
+        <h2 className="text-lg font-semibold text-slate-900 mb-4">거주자 상속세 계산</h2>
 
+        <p className="mb-4 text-sm text-slate-700">일괄공제 5억 원을 적용할 수 있고 사전증여가 없는 경우만 계산합니다. 배우자 단독 상속은 제외합니다.</p>
         <div className="mb-4">
-          <label className="block text-sm text-slate-600 mb-2">
+          <label htmlFor="inheritance-tax-1" className="block text-sm text-slate-600 mb-2">
             총 상속재산가액 (원) <span className="text-red-500 font-semibold">*</span> <span className="text-xs text-slate-400">(필수)</span>
           </label>
           <input
+              id="inheritance-tax-1"
             type="text"
             inputMode="numeric"
             value={displayValue(grossEstate)}
@@ -129,25 +89,27 @@ export default function InheritanceTaxPage() {
               onChange={e => setHasSpouse(e.target.checked)}
               className="accent-[#ec4899] w-4 h-4"
             />
-            <span className="text-sm text-slate-600">배우자 생존</span>
+            <span className="text-sm text-slate-600">배우자와 공동상속하며 배우자공제 5억 원만 적용</span>
           </label>
         </div>
 
         <div className="mb-4">
-          <label className="block text-sm text-slate-600 mb-2">장례비 (원, 최대 공제 1,000만원) <span className="text-xs text-slate-400">(선택)</span></label>
+          <label htmlFor="inheritance-tax-2" className="block text-sm text-slate-600 mb-2">직접 장례비 (원, 500만~1,000만 원 공제) <span className="text-xs text-slate-400">(선택)</span></label>
           <input
+              id="inheritance-tax-2"
             type="text"
             inputMode="numeric"
             value={displayValue(funeralExpenses)}
             onChange={handleNumberInput(setFuneralExpenses)}
-            placeholder="선택 입력"
+            placeholder="비우면 500만 원 공제"
             className="w-full bg-white border border-slate-200 rounded-lg px-4 py-3 text-slate-900 focus:border-teal-700 focus:outline-none glassmorphism glass-panel"
           />
         </div>
 
         <div className="mb-6">
-          <label className="block text-sm text-slate-600 mb-2">채무/공과금 (원) <span className="text-xs text-slate-400">(선택)</span></label>
+          <label htmlFor="inheritance-tax-3" className="block text-sm text-slate-600 mb-2">채무/공과금 (원) <span className="text-xs text-slate-400">(선택)</span></label>
           <input
+              id="inheritance-tax-3"
             type="text"
             inputMode="numeric"
             value={displayValue(debts)}
@@ -157,10 +119,10 @@ export default function InheritanceTaxPage() {
           />
         </div>
 
-        {error && <p className="text-red-500 text-sm mb-3">{error}</p>}
+        {error && <p role="alert" className="text-red-700 text-sm mb-3">{error}</p>}
         {warning && <p className="text-orange-500 text-sm mb-3">{warning}</p>}
 
-        <button aria-label="Action button"
+        <button
           onClick={handleCalculate}
           className="w-full py-3 rounded-lg font-semibold text-white transition-opacity hover:opacity-90"
           style={{ backgroundColor: category.color }}
@@ -183,7 +145,7 @@ export default function InheritanceTaxPage() {
               <p className="text-sm text-slate-600 mb-1">공제 합계</p>
               <p className="text-lg text-slate-900">{formatNumber(result.totalDeduction)}원</p>
               <p className="text-xs text-gray-500 mt-1">
-                일괄공제 5억원{hasSpouse ? ` + 배우자공제 ${formatNumber(Math.max(500_000_000, Math.min(parseInput(grossEstate) * 0.5, 3_000_000_000)))}원` : ''} 적용
+                일괄공제 5억 원{hasSpouse ? '과 배우자공제 5억 원' : ''}을 과세가액 한도에서 적용
               </p>
             </div>
             <div>
@@ -192,12 +154,12 @@ export default function InheritanceTaxPage() {
             </div>
             <div>
               <p className="text-sm text-slate-600 mb-1">적용세율</p>
-              <p className="text-lg text-slate-900">{result.rate}</p>
+              <p className="text-lg text-slate-900">{result.rate}%</p>
             </div>
             <div>
               <p className="text-sm text-slate-600 mb-1">산출세액</p>
               {result.tax === 0 ? (
-                <p className="text-sm text-gray-500 mt-1">납부할 상속세가 없습니다 (공제액이 과세가액 이상)</p>
+                <p className="text-sm text-gray-500 mt-1">가정한 과세표준이 50만 원 미만이어서 산출세액은 0원입니다.</p>
               ) : (
                 <p className="text-2xl font-bold" style={{ color: category.color }}>
                   {formatNumber(result.tax)}원
@@ -206,33 +168,18 @@ export default function InheritanceTaxPage() {
             </div>
           </div>
 
-          {result.tax > 0 && (
-            <div className="grid grid-cols-2 gap-3 mb-4 mt-4">
-              <div className="p-3 rounded-lg bg-[#1a1025] border border-[#2a1a3a]">
-                <p className="text-xs text-slate-600 mb-1">실효세율</p>
-                <p className="text-lg text-slate-900">{parseInput(grossEstate) > 0 ? ((result.tax / parseInput(grossEstate)) * 100).toFixed(2) : '0'}%</p>
-                <p className="text-xs text-gray-500">총 재산 대비</p>
-              </div>
-              <div className="p-3 rounded-lg bg-[#1a1025]" style={{ borderTop: '2px solid #0f766e' }}>
-                <p className="text-xs text-slate-600 mb-1">세후 상속재산</p>
-                <p className="text-lg font-bold" style={{ color: category.color }}>{formatNumber(Math.max(0, parseInput(grossEstate) - parseInput(debts) - result.tax))}원</p>
-              </div>
-            </div>
-          )}
-
           <div className="mb-4 mt-4">
             <p className="text-sm text-slate-600 mb-2">계산식</p>
             <pre className="text-xs text-slate-600 bg-white p-3 rounded-lg whitespace-pre-wrap font-mono glassmorphism glass-panel">
-              {`총 상속재산가액     ${formatNumber(parseInput(grossEstate))}원
-(-) 채무/장례비    ${formatNumber(parseInput(debts) + Math.min(parseInput(funeralExpenses), 15_000_000))}원
-= 과세가액         ${formatNumber(result.taxableBase)}원
-(-) 공제 합계      ${formatNumber(result.totalDeduction)}원
-    일괄공제       500,000,000원${hasSpouse ? `\n    배우자공제     ${formatNumber(result.totalDeduction - 500_000_000)}원` : ''}
-────────────────────────────────
-과세표준           ${formatNumber(result.taxableAmount)}원
-× 세율             ${result.rate}
-────────────────────────────────
-산출세액           ${formatNumber(result.tax)}원`}
+              {`총 상속재산  ${formatNumber(parseInput(grossEstate))}원
+− 채무·공과금  ${formatNumber(parseInput(debts))}원
+− 장례비 공제  ${formatNumber(result.funeralDeduction)}원
+= 과세가액     ${formatNumber(result.taxableBase)}원
+− 상속공제     ${formatNumber(result.totalDeduction)}원
+= 과세표준     ${formatNumber(result.taxableAmount)}원
+× 세율         ${result.rate}%
+− 누진공제     ${formatNumber(result.credit)}원
+= 산출세액     ${formatNumber(result.tax)}원`}
             </pre>
           </div>
 
@@ -242,9 +189,9 @@ export default function InheritanceTaxPage() {
             </p>
           </div>
 
-          <div className="mt-3 p-3 bg-[#1a1025] border border-[#2a1a3a] rounded-lg">
+          <div className="mt-3 p-3 bg-teal-50 border border-teal-100 rounded-lg">
             <p className="text-xs text-slate-600">
-              본 계산기는 참고용입니다. 실제 신고 시 세무사 상담을 권장합니다.
+              금융재산 공제, 세대생략 할증, 신고세액공제 등을 반영하기 전 금액입니다.
             </p>
           </div>
         </div>

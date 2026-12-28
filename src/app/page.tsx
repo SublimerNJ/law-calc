@@ -44,61 +44,14 @@ export default function Home() {
 
       <HeroSection totalTools={totalTools} />
 
-      {/* Trust as prose band, not three identical icon cards */}
-      <section className="border-b border-stone-200 bg-[var(--color-background)]">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10">
-          <div className="max-w-3xl space-y-4 text-[15px] text-zinc-700 leading-relaxed">
-            <p>
-              <strong className="text-zinc-900">법령 근거를 페이지에 둡니다.</strong> 각 계산기는 적용 조문과
-              산정 구조를 같이 보여 줍니다.
-            </p>
-            <p>
-              <strong className="text-zinc-900">입력값은 브라우저에서 처리합니다.</strong> 회원가입 없이
-              쓰고, 민감 정보를 서버에 쌓지 않는 구조를 유지합니다.
-            </p>
-            <p>
-              <strong className="text-zinc-900">법률 자문이 아닙니다.</strong> 1차 참고용이며, 신고·청구·소송
-              전에는 자격 있는 전문가 확인을 권합니다.
-            </p>
-          </div>
-          <div className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-sm font-medium">
-            <Link href="/editorial-policy" className="text-teal-900 underline-offset-2 hover:underline">
-              검증 정책
-            </Link>
-            <Link href="/about" className="text-teal-900 underline-offset-2 hover:underline">
-              운영 주체
-            </Link>
-            <Link href="/contact" className="text-teal-900 underline-offset-2 hover:underline">
-              오류 제보
-            </Link>
-          </div>
+      <div className="border-b border-stone-200 bg-white">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-5 gap-y-3 px-4 py-4 text-sm sm:px-6">
+          <Link className="font-semibold text-teal-800 hover:underline" href="/changelog">최근 변경 이력 →</Link>
+          <p className="mr-auto text-zinc-600">일실수입 계산 방식 비교 · 송달료 및 중개보수 요율 수정</p>
+          <Link className="text-zinc-700 hover:underline" href="/editorial-policy">자료 확인 기준</Link>
+          <Link className="text-zinc-700 hover:underline" href="/contact">오류 제보</Link>
         </div>
-      </section>
-
-      {/* How-to as numbered list, not card grid of numbered circles */}
-      <section className="border-b border-stone-200 bg-white">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-12">
-          <h2 className="text-xl font-bold text-zinc-900 tracking-tight mb-5">이용 순서</h2>
-          <ol className="max-w-2xl space-y-3 text-[15px] text-zinc-700">
-            <li className="flex gap-3">
-              <span className="tabular-nums text-zinc-400 font-medium w-5 shrink-0">1</span>
-              아래 목록에서 계산기를 고릅니다.
-            </li>
-            <li className="flex gap-3">
-              <span className="tabular-nums text-zinc-400 font-medium w-5 shrink-0">2</span>
-              계약서·명세서 기준 숫자를 입력합니다.
-            </li>
-            <li className="flex gap-3">
-              <span className="tabular-nums text-zinc-400 font-medium w-5 shrink-0">3</span>
-              같은 페이지의 법령 근거와 FAQ를 확인합니다.
-            </li>
-            <li className="flex gap-3">
-              <span className="tabular-nums text-zinc-400 font-medium w-5 shrink-0">4</span>
-              중요 조치는 전문가 또는 관할 기관 안내와 대조합니다.
-            </li>
-          </ol>
-        </div>
-      </section>
+      </div>
 
       {/* Tools */}
       <div id="tools" className="max-w-6xl mx-auto px-4 sm:px-6 py-14 space-y-16">

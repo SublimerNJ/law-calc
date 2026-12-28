@@ -4,239 +4,74 @@ import { useState } from 'react';
 import CalculatorLayout from '@/components/ui/CalculatorLayout';
 import { ActionInsight } from '@/components/ui/ActionInsight';
 import { TOOLS, CATEGORIES } from '@/lib/tools-data';
+import { shutdownDaily } from '@/lib/calc/labor-benefits';
+import { roundWon } from '@/lib/calc/round-won';
 
 const tool = TOOLS.find(t => t.id === 'shutdown-allowance')!;
 const category = CATEGORIES.find(c => c.id === 'labor')!;
-
-function formatNumber(n: number): string {
-  return n.toLocaleString('ko-KR');
-}
-
-function parseNum(s: string): number {
-  return parseInt(s.replace(/[^0-9]/g, ''), 10) || 0;
-}
+const field = 'mt-2 w-full rounded-lg border border-stone-300 px-3 py-2.5 text-base focus:outline-teal-700';
+const money = { inputMode: 'numeric', pattern: '[0-9]+|[0-9]{1,3}(,[0-9]{3})+', className: field } as const;
 
 export default function ShutdownAllowancePage() {
-  const [dailyAvgWage, setDailyAvgWage] = useState('');
-  const [monthlyOrdinaryWage, setMonthlyOrdinaryWage] = useState('');
-  const [shutdownDays, setShutdownDays] = useState('');
-  const [laborBoardApproval, setLaborBoardApproval] = useState(false);
-  const [approvedRate, setApprovedRate] = useState('60');
-  const [calculated, setCalculated] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [warning, setWarning] = useState<string | null>(null);
-
-  const avgWage = parseNum(dailyAvgWage);
-  const ordinaryWageMonthly = parseNum(monthlyOrdinaryWage);
-  const days = parseNum(shutdownDays);
-
-  const dailyOrdinaryWage = Math.floor(ordinaryWageMonthly / 30);
-  const avgWage70 = Math.floor(avgWage * 0.7);
-
-  // 근로기준법 제46조 제1항:
-  // 원칙: 평균임금의 70% 이상 지급
-  // 단서: 평균임금의 70%가 통상임금을 초과하면 통상임금을 지급할 수 있음 (상한 제한)
-  const effectiveDaily = laborBoardApproval
-    ? Math.floor(avgWage * (parseFloat(approvedRate) || 70) / 100)
-    : (avgWage70 > dailyOrdinaryWage && dailyOrdinaryWage > 0)
-      ? dailyOrdinaryWage
-      : avgWage70;
-
-  const totalByAvg70 = avgWage70 * days;
-  const totalByOrdinary = dailyOrdinaryWage * days;
-  const totalAllowance = effectiveDaily * days;
-
-  const higherBase = avgWage70 >= dailyOrdinaryWage ? '평균임금 70%' : '통상임금';
-
-  const handleCalculate = () => {
-    setError(null);
-    setWarning(null);
-    setCalculated(false);
-
-    if (avgWage <= 0) {
-      setError('1일 평균임금을 입력해주세요.');
-      return;
-    }
-    if (days <= 0) {
-      setError('휴업일수를 입력해주세요.');
-      return;
-    }
-    if (laborBoardApproval) {
-      const rate = parseFloat(approvedRate);
-      if (!approvedRate || isNaN(rate) || rate <= 0) {
-        setError('승인 지급률(%)을 입력해주세요.');
-        return;
-      }
-    }
-
-    let warn = '';
-    if (avgWage > 500_000) {
-      warn = '1일 평균임금이 50만원을 초과합니다. 확인해주세요.';
-    }
-    if (days > 365) {
-      const extra = '휴업일수가 1년을 초과합니다. 확인해주세요.';
-      warn = warn ? warn + ' ' + extra : extra;
-    }
-    if (warn) setWarning(warn);
-
-    setCalculated(true);
-  };
+  const [approved, setApproved] = useState(false);
+  const [result, setResult] = useState<{ basis: string; daily: number; total: number; days: number } | null>(null);
+  const [error, setError] = useState('');
 
   return (
     <CalculatorLayout tool={tool} category={category}>
-      <div className="premium-card p-6 mb-4">
-        <h2 className="text-lg font-semibold text-slate-900 mb-4">계산 정보 입력</h2>
-
-        <div className="mb-4">
-          <label className="block text-sm text-slate-600 mb-2">1일 평균임금 (원) *</label>
-          <input
-            type="text"
-            inputMode="numeric"
-            value={dailyAvgWage ? parseNum(dailyAvgWage).toLocaleString('ko-KR') : ''}
-            onChange={e => setDailyAvgWage(e.target.value.replace(/[^0-9]/g, ''))}
-            placeholder="평균임금 계산기에서 산출한 금액"
-            className="w-full bg-white border border-slate-200 rounded-lg px-4 py-3 text-slate-900 focus:border-teal-700 focus:outline-none glassmorphism glass-panel"
-          />
-        </div>
-
-        <div className="mb-4">
-          <label className="block text-sm text-slate-600 mb-2">월 통상임금 (원, 선택사항)</label>
-          <input
-            type="text"
-            inputMode="numeric"
-            value={monthlyOrdinaryWage ? parseNum(monthlyOrdinaryWage).toLocaleString('ko-KR') : ''}
-            onChange={e => setMonthlyOrdinaryWage(e.target.value.replace(/[^0-9]/g, ''))}
-            placeholder="비교 기준 통상임금"
-            className="w-full bg-white border border-slate-200 rounded-lg px-4 py-3 text-slate-900 focus:border-teal-700 focus:outline-none glassmorphism glass-panel"
-          />
-          {ordinaryWageMonthly > 0 && (
-            <p className="text-xs text-gray-500 mt-1">
-              1일 통상임금: {formatNumber(dailyOrdinaryWage)}원 (월통상임금 / 30)
-            </p>
-          )}
-        </div>
-
-        <div className="mb-4">
-          <label className="block text-sm text-slate-600 mb-2">휴업일수 (일) *</label>
-          <input
-            type="text"
-            inputMode="numeric"
-            value={shutdownDays ? parseNum(shutdownDays).toLocaleString('ko-KR') : ''}
-            onChange={e => setShutdownDays(e.target.value.replace(/[^0-9]/g, ''))}
-            placeholder="휴업 기간의 일수"
-            className="w-full bg-white border border-slate-200 rounded-lg px-4 py-3 text-slate-900 focus:border-teal-700 focus:outline-none glassmorphism glass-panel"
-          />
-        </div>
-
-        <div className="mb-4">
-          <label className="flex items-center gap-3 cursor-pointer">
-            <input
-              type="checkbox"
-              checked={laborBoardApproval}
-              onChange={e => setLaborBoardApproval(e.target.checked)}
-              className="accent-[#f59e0b] w-4 h-4"
-            />
-            <span className="text-sm text-slate-600">노동위원회 승인 (특수사정에 의한 지급률 조정)</span>
+      <form className="space-y-5 text-sm text-zinc-800" onChange={() => { setResult(null); setError(''); }}
+        onSubmit={event => {
+          event.preventDefault();
+          const data = new FormData(event.currentTarget);
+          const average = Number(String(data.get('average')).replaceAll(',', ''));
+          const ordinary = Number(String(data.get('ordinary') ?? '').replaceAll(',', ''));
+          const days = Number(data.get('days'));
+          const rate = approved ? Number(data.get('rate')) : undefined;
+          const daily = shutdownDaily(average, ordinary, rate);
+          const total = roundWon(daily * days);
+          if (!Number.isSafeInteger(average) || average <= 0 || !Number.isSafeInteger(ordinary) ||
+              (data.get('ordinary') && !ordinary) || !Number.isSafeInteger(days) || !Number.isSafeInteger(total)) {
+            setError('임금은 하루 기준의 양수로, 휴업일수는 정수로 입력해 주세요.');
+            return;
+          }
+          const basis = approved ? `승인 지급률 ${rate}%`
+            : ordinary > 0 && ordinary < average * 70 / 100 ? '통상임금 기준 선택' : '평균임금 70%';
+          setResult({ basis, daily, days, total });
+        }}>
+        <h2 className="text-lg font-semibold">하루 단위로 쉬었을 때의 휴업수당</h2>
+        <p>상시 5인 이상 사업장에서 사용자 귀책사유로 일하지 못하고 해당 일의 임금을 받지 않은 경우에 사용하세요.</p>
+        <label className="block">1일 평균임금 (원)
+          <input {...money} name="average" required placeholder="120,000" />
+        </label>
+        <label className="block">휴업일수 (일)
+          <input type="number" required min="1" name="days" inputMode="numeric" placeholder="5" className={field} />
+        </label>
+        <label className="flex items-center gap-2">
+          <input type="checkbox" checked={approved} onChange={event => setApproved(event.target.checked)} />
+          노동위원회가 기준 미달 지급률을 승인한 경우
+        </label>
+        {approved ? (
+          <label className="block">승인서에 적힌 평균임금 대비 지급률 (%)
+            <input type="number" name="rate" required min="0" max="69.9999" step="any" inputMode="decimal" placeholder="60" className={field} />
           </label>
-        </div>
-
-        {laborBoardApproval && (
-          <div className="mb-4">
-            <label className="block text-sm text-slate-600 mb-2">승인 지급률 (%) *</label>
-            <input
-              type="text"
-              inputMode="numeric"
-              value={approvedRate}
-              onChange={e => setApprovedRate(e.target.value.replace(/[^0-9]/g, ''))}
-              placeholder="60"
-              className="w-full bg-white border border-slate-200 rounded-lg px-4 py-3 text-slate-900 focus:border-teal-700 focus:outline-none glassmorphism glass-panel"
-            />
-            <p className="text-xs text-gray-500 mt-1">
-              노동위원회 승인 시 평균임금의 70% 미만으로 지급 가능
-            </p>
-          </div>
+        ) : (
+          <label className="block">1일 통상임금 (원, 선택)
+            <input {...money} name="ordinary" placeholder="100,000" />
+            <span className="mt-2 block text-xs text-zinc-600">통상시급에 1일 소정근로시간을 곱한 금액입니다. 비워 두면 평균임금의 70%만 계산합니다.</span>
+          </label>
         )}
-
-        {error && <p className="text-red-500 text-sm mb-3">{error}</p>}
-        {warning && <p className="text-orange-500 text-sm mb-3">{warning}</p>}
-
-        <button aria-label="Action button"
-          onClick={handleCalculate}
-          className="w-full bg-teal-700 hover:bg-teal-900 text-white font-semibold py-3 rounded-lg transition-colors mt-2"
-        >
-          계산하기
-        </button>
-      </div>
-
-      {calculated && avgWage > 0 && days > 0 && (
-        <div className="premium-card p-6">
-          <h2 className="text-lg font-semibold text-slate-900 mb-4">계산 결과</h2>
-
-          <div className="mb-4">
-            <p className="text-sm text-slate-600 mb-1">총 휴업수당</p>
-            <p className="text-2xl font-bold" style={{ color: category.color }}>
-              {formatNumber(totalAllowance)}원
-            </p>
-            <p className="text-xs text-gray-500 mt-1">
-              1일 {formatNumber(effectiveDaily)}원 x {formatNumber(days)}일
-            </p>
+        {error && <p role="alert" className="text-red-700">{error}</p>}
+        <button className="w-full rounded-lg bg-teal-800 py-3 font-semibold text-white hover:bg-teal-900">휴업수당 계산하기</button>
+      </form>
+      {result && (
+        <section className="mt-6 border-t border-stone-200 pt-5">
+          <div role="status">
+            <h2 className="font-semibold">휴업수당 참고액 · {result.basis}</h2>
+            <p className="my-2 text-2xl font-bold text-teal-800">{result.total.toLocaleString('ko-KR')}원</p>
+            <p className="text-sm">하루 {result.daily.toLocaleString('ko-KR')}원 × {result.days}일 (합계는 원 단위 반올림)</p>
           </div>
-
-          <div className="grid grid-cols-2 gap-4 mb-4">
-            <div className="bg-white rounded-lg p-3 glassmorphism glass-panel">
-              <p className="text-xs text-gray-500 mb-1">평균임금 70% 기준</p>
-              <p className="text-lg text-slate-900">{formatNumber(avgWage70)}원/일</p>
-              <p className="text-sm text-slate-600">{formatNumber(totalByAvg70)}원 (총액)</p>
-            </div>
-            <div className="bg-white rounded-lg p-3 glassmorphism glass-panel">
-              <p className="text-xs text-gray-500 mb-1">통상임금 기준</p>
-              <p className="text-lg text-slate-900">{formatNumber(dailyOrdinaryWage)}원/일</p>
-              <p className="text-sm text-slate-600">{formatNumber(totalByOrdinary)}원 (총액)</p>
-            </div>
-          </div>
-
-          {!laborBoardApproval && ordinaryWageMonthly > 0 && (
-            <div className="mb-4 bg-white rounded-lg p-3 glassmorphism glass-panel">
-              <p className="text-sm text-slate-600 mb-1">적용 기준</p>
-              <p className="text-sm text-slate-900">
-                {higherBase} 적용 ({avgWage70 >= dailyOrdinaryWage
-                  ? `평균임금 70%(${formatNumber(avgWage70)}원) >= 통상임금(${formatNumber(dailyOrdinaryWage)}원)`
-                  : `통상임금(${formatNumber(dailyOrdinaryWage)}원) > 평균임금 70%(${formatNumber(avgWage70)}원)`
-                })
-              </p>
-            </div>
-          )}
-
-          {laborBoardApproval && (
-            <div className="mb-4 bg-white rounded-lg p-3 glassmorphism glass-panel">
-              <p className="text-sm text-slate-600 mb-1">노동위원회 승인 지급률</p>
-              <p className="text-sm text-slate-900">
-                평균임금의 {approvedRate}% = {formatNumber(effectiveDaily)}원/일
-              </p>
-            </div>
-          )}
-
-          <div className="mt-4 pt-4 border-t border-slate-200">
-            <p className="text-xs font-semibold text-slate-600 mb-1">계산식</p>
-            <pre className="text-xs font-mono text-slate-600 bg-white rounded p-2 mb-3 whitespace-pre-wrap glassmorphism glass-panel">
-{`평균임금×70% × 휴업일수 = 총 휴업수당
-(단, 평균임금 70%가 통상임금 초과 시 통상임금 적용)`}
-            </pre>
-            <p className="text-xs text-gray-500">
-              법적 근거: 근로기준법 제46조 (휴업수당)
-            </p>
-            <p className="text-xs text-gray-500 mt-1">
-              * 사용자 귀책사유 없는 휴업(천재지변 등)은 노동위원회 승인 후 지급률 조정 가능
-            </p>
-          </div>
-        </div>
-      )}
-
-      {calculated && avgWage > 0 && days > 0 && (
-        <ActionInsight 
-          calculatorId="shutdown-allowance" 
-          amount={totalAllowance} 
-        />
+          <ActionInsight calculatorId="shutdown-allowance" amount={result.total} />
+        </section>
       )}
     </CalculatorLayout>
   );

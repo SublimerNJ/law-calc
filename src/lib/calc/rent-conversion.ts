@@ -1,6 +1,6 @@
 export const CURRENT_BASE_RATE = {
-  value: 3,
-  effectiveDate: "2026-08-27",
+  value: 3.25,
+  effectiveDate: "2026-11-26",
 } as const;
 
 export const HOUSING_RATE_ADDEND = 2;

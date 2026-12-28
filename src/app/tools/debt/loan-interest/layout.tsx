@@ -4,15 +4,14 @@ const BASE_URL = process.env.NEXT_PUBLIC_BASE_URL ?? 'https://law-calc.kr';
 const PATH = '/tools/debt/loan-interest';
 
 export const metadata: Metadata = {
-  title: '대여금 이자 계산기 - 무료 계산',
-  description: '민법 제598조 소비대차 및 이자제한법에 따라 대여원금·약정이율·기간을 입력해 이자액과 원리금 합계를 계산합니다. 최고이자율(연 20%)·복리 제한 규정도 반영합니다.',
-  keywords: ['대여금 이자 계산기', '사인간 이자 계산', '이자제한법 최고이자율', '소비대차 이자', '원리금 계산', '대출 이자 계산', '이자제한법 20%'],
+  title: "대여금 이자 계산기",
+  description: "이자제한법상 연 20% 상한을 적용하는 개인 간 금전대차를 가정합니다. 차용증과 실제 입금액을 대조한 뒤 기간별 이자를 확인하세요.",
   alternates: {
     canonical: `${BASE_URL}${PATH}`,
   },
   openGraph: {
-    title: '대여금 이자 계산기 | law-calc.kr',
-    description: '민법 제598조 소비대차 및 이자제한법에 따라 대여원금·약정이율·기간을 입력해 이자액과 원리금 합계를 계산합니다. 최고이자율(연 20%)·복리 제한 규정도 반영합니다.',
+    title: "대여금 이자 계산기",
+    description: "이자제한법상 연 20% 상한을 적용하는 개인 간 금전대차를 가정합니다. 차용증과 실제 입금액을 대조한 뒤 기간별 이자를 확인하세요.",
     type: 'website',
     url: `${BASE_URL}${PATH}`,
     siteName: 'law-calc.kr',
@@ -20,8 +19,8 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: '대여금 이자 계산기 | law-calc.kr',
-    description: '민법 제598조 소비대차 및 이자제한법에 따라 대여원금·약정이율·기간을 입력해 이자액과 원리금 합계를 계산합니다. 최고이자율(연 20%)·복리 제한 규정도 반영합니다.',
+    title: "대여금 이자 계산기",
+    description: "이자제한법상 연 20% 상한을 적용하는 개인 간 금전대차를 가정합니다. 차용증과 실제 입금액을 대조한 뒤 기간별 이자를 확인하세요.",
   },
   robots: {
     index: true,

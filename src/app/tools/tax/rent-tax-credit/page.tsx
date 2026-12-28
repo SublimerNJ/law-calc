@@ -28,7 +28,9 @@ export default function RentTaxCreditPage() {
   const [annualGross, setAnnualGross] = useState('');
   const [monthlyRent, setMonthlyRent] = useState('');
   const [isHomeless, setIsHomeless] = useState(false);
-  const [exceedsMarketValue, setExceedsMarketValue] = useState(false);
+  const [housingEligible, setHousingEligible] = useState(false);
+  const [months, setMonths] = useState('12');
+  const [incomeBand, setIncomeBand] = useState('');
 
   const [error, setError] = useState<string | null>(null);
 
@@ -59,21 +61,32 @@ export default function RentTaxCreditPage() {
       return;
     }
 
+    if (!incomeBand) {
+      setError('합산 종합소득금액 구간을 선택하세요.');
+      setResult(null);
+      return;
+    }
+
     const items: EligibilityItem[] = [
+      {
+        label: '종합소득금액 7천만 원 이하',
+        met: incomeBand !== 'over',
+        reason: '합산 종합소득금액이 7천만 원을 넘습니다.',
+      },
       {
         label: '총급여 8,000만원 이하',
         met: gross > 0 && gross <= 80_000_000,
         reason: gross > 80_000_000 ? '총급여가 8,000만원을 초과합니다' : gross <= 0 ? '총급여를 입력해 주세요' : '충족',
       },
       {
-        label: '무주택 세대주',
+        label: '무주택 세대 등 신청인 요건',
         met: isHomeless,
-        reason: isHomeless ? '충족' : '무주택 세대주 확인이 필요합니다',
+        reason: isHomeless ? '충족' : '무주택 세대와 신청인 요건을 확인하세요.',
       },
       {
-        label: '주택 기준시가 4억원 이하',
-        met: !exceedsMarketValue,
-        reason: exceedsMarketValue ? '기준시가 4억원 초과 주택은 공제 불가' : '충족',
+        label: '주택 면적 요건 충족 또는 기준시가 4억 원 이하',
+        met: housingEligible,
+        reason: '주택의 전용면적 또는 기준시가를 확인하세요.',
       },
     ];
 
@@ -86,8 +99,8 @@ export default function RentTaxCreditPage() {
 
     if (eligible) {
       // 조세특례제한법 제95조의2: 총급여 5,500만원 이하 17%, 5,500만원 초과~8,000만원 이하 15%
-      rate = gross <= 55_000_000 ? 0.17 : 0.15;
-      annualRent = rent * 12;
+      rate = gross <= 55_000_000 && incomeBand === 'low' ? 0.17 : 0.15;
+      annualRent = rent * Number(months);
       cappedRent = Math.min(annualRent, 10_000_000);
       credit = Math.floor(cappedRent * rate);
     }
@@ -100,7 +113,7 @@ export default function RentTaxCreditPage() {
   return (
     <CalculatorLayout tool={tool} category={category}>
       <div className="space-y-4">
-        <div className="premium-card p-6">
+        <div className="premium-card p-6" onChange={() => setResult(null)}>
           <h2 className="text-lg font-semibold text-slate-900 mb-4">기본 정보 입력</h2>
           <div className="grid sm:grid-cols-2 gap-4">
             <div>
@@ -111,7 +124,21 @@ export default function RentTaxCreditPage() {
               <label className="block text-sm text-slate-600 mb-1">월세 월 납부액 (원) *</label>
               <input type="text" className={inputClass} placeholder="예: 500,000" value={monthlyRent} onChange={e => setMonthlyRent(e.target.value.replace(/[^0-9]/g, ''))} />
             </div>
+            <label className="text-sm text-slate-600">실제 납부 개월 수
+              <select className={inputClass} value={months} onChange={e => setMonths(e.target.value)}>
+                {Array.from({ length: 12 }, (_, i) => <option key={i} value={i + 1}>{i + 1}개월</option>)}
+              </select>
+            </label>
+            <label className="text-sm text-slate-600">합산 종합소득금액
+              <select className={inputClass} value={incomeBand} onChange={e => setIncomeBand(e.target.value)}>
+                <option value="">금액 구간을 선택하세요</option>
+                <option value="low">4,500만 원 이하</option>
+                <option value="middle">4,500만 원 초과 ~ 7천만 원 이하</option>
+                <option value="over">7천만 원 초과</option>
+              </select>
+            </label>
           </div>
+          <p className="mt-2 text-xs text-slate-600">근로소득만 있다면 원천징수영수증의 근로소득금액을 확인하세요. 다른 종합소득이 있다면 합산합니다.</p>
 
           <div className="mt-4 space-y-3">
             <label className="flex items-center gap-3 cursor-pointer">
@@ -121,23 +148,23 @@ export default function RentTaxCreditPage() {
                 onChange={e => setIsHomeless(e.target.checked)}
                 className="w-4 h-4 rounded border-gray-600 text-emerald-500 focus:ring-emerald-500 bg-surface-50 glassmorphism glass-panel"
               />
-              <span className="text-sm text-slate-600">무주택 세대주입니다</span>
+              <span className="text-sm text-slate-600">무주택 세대주 또는 신청 가능한 세대원 등으로 계약·전입 요건을 확인했습니다</span>
             </label>
             <label className="flex items-center gap-3 cursor-pointer">
               <input
                 type="checkbox"
-                checked={exceedsMarketValue}
-                onChange={e => setExceedsMarketValue(e.target.checked)}
+                checked={housingEligible}
+                onChange={e => setHousingEligible(e.target.checked)}
                 className="w-4 h-4 rounded border-gray-600 text-red-500 focus:ring-red-500 bg-surface-50 glassmorphism glass-panel"
               />
-              <span className="text-sm text-slate-600">주택 기준시가 4억원 초과</span>
+              <span className="text-sm text-slate-600">임차 주택이 면적 요건을 충족하거나 기준시가가 4억 원 이하입니다</span>
             </label>
           </div>
         </div>
 
         {error && <p className="text-red-500 text-sm mb-3">{error}</p>}
 
-        <button aria-label="Action button"
+        <button
           onClick={handleCalculate}
           className="w-full py-3 rounded-xl font-semibold text-slate-900 transition-all"
           style={{ backgroundColor: category.color }}
@@ -188,15 +215,15 @@ export default function RentTaxCreditPage() {
               </>
             ) : (
               <div className="p-4 rounded-xl bg-red-500/10 border border-red-500/30 text-center">
-                <p className="text-sm text-red-600">공제 요건을 충족하지 않아 세액공제를 받을 수 없습니다.</p>
+                <p className="text-sm text-red-600">선택한 조건으로는 공제액을 계산하지 않습니다. 위 항목을 확인하세요.</p>
               </div>
             )}
 
             <div className="mt-4 p-3 rounded-lg bg-surface-50 text-xs text-gray-500 glassmorphism glass-panel">
               <p className="font-semibold text-slate-600 mb-1">계산식</p>
               <pre className="font-mono text-slate-600 bg-white rounded p-2 mb-3 whitespace-pre-wrap glassmorphism glass-panel">
-{`min(월세 × 12, 1,000만원) × 공제율 = 세액공제액
-(총급여 5,500만원 이하: 17%, 5,500만원 초과~8,000만원 이하: 15%)`}
+{`min(월세 × 납부 개월 수, 1,000만원) × 공제율 = 세액공제액
+(총급여 5,500만 원 이하이면서 종합소득금액 4,500만 원 이하는 17%, 그 외 대상자는 15%)`}
               </pre>
               <p className="font-semibold text-slate-600 mb-1">법적 근거</p>
               <p>조세특례제한법 제95조의2 (월세액에 대한 세액공제). 2026년 기준. 실제 공제 결과와 다를 수 있으며, 참고용으로만 활용하시기 바랍니다.</p>
@@ -229,7 +256,7 @@ export default function RentTaxCreditPage() {
           </div>
         )}
 
-        {result && actionData['rent-tax-credit'] && (
+        {result?.eligible && actionData['rent-tax-credit'] && (
           <ActionInsight calculatorId="rent-tax-credit" amount={result.credit} />
         )}
       </div>

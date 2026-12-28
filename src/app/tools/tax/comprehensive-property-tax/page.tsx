@@ -8,7 +8,7 @@ import { TOOLS, CATEGORIES } from '@/lib/tools-data';
 const tool = TOOLS.find(t => t.id === 'comprehensive-property-tax')!;
 const category = CATEGORIES.find(c => c.id === 'tax')!;
 
-type HouseCount = '1' | '2plus';
+type HouseCount = '1' | '2';
 
 interface CompTaxResult {
   totalAssessedValue: number;
@@ -28,7 +28,7 @@ function calculateComprehensivePropertyTax(
   singleHousehold: boolean,
   age: number,
 ): CompTaxResult {
-  const deduction = singleHousehold ? 1_200_000_000 : 900_000_000;
+  const deduction = houseCount === '1' && singleHousehold ? 1_200_000_000 : 900_000_000;
   const fairMarketRatio = 0.6;
   const taxBase = Math.max(0, Math.floor((assessedValue - deduction) * fairMarketRatio));
 
@@ -154,11 +154,11 @@ export default function ComprehensivePropertyTaxPage() {
           <div className="flex gap-2">
             {[
               { value: '1' as HouseCount, label: '1주택' },
-              { value: '2plus' as HouseCount, label: '2주택 이상' },
+              { value: '2' as HouseCount, label: '2주택' },
             ].map(opt => (
-              <button aria-label="Action button"
+              <button
                 key={opt.value}
-                onClick={() => setHouseCount(opt.value)}
+                onClick={() => { setHouseCount(opt.value); setSingleHousehold(false); }}
                 className={`px-4 py-2 rounded-lg text-sm border transition-colors ${
                   houseCount === opt.value
                     ? 'border-[#10b981] bg-[#10b981]/10 text-slate-900'
@@ -175,6 +175,7 @@ export default function ComprehensivePropertyTaxPage() {
           <label className="flex items-center gap-2 cursor-pointer">
             <input
               type="checkbox"
+              disabled={houseCount !== '1'}
               checked={singleHousehold}
               onChange={e => setSingleHousehold(e.target.checked)}
               className="accent-[#10b981]"
@@ -206,7 +207,7 @@ export default function ComprehensivePropertyTaxPage() {
 
         {error && <p className="text-red-500 text-sm mb-3">{error}</p>}
         {warning && <p className="text-orange-500 text-sm mb-3">{warning}</p>}
-        <button aria-label="Action button"
+        <button
           onClick={handleCalculate}
           className="w-full py-3 rounded-lg font-semibold text-white transition-opacity hover:opacity-90"
           style={{ backgroundColor: category.color }}
@@ -239,7 +240,7 @@ export default function ComprehensivePropertyTaxPage() {
                   <span className="text-slate-900">{formatNumber(result.deduction)}원</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-sm text-slate-600">과세표준 (공시가 x 60% - 공제)</span>
+                  <span className="text-sm text-slate-600">과세표준 (공제 후 금액의 60%)</span>
                   <span className="text-slate-900">{formatNumber(result.taxBase)}원</span>
                 </div>
                 <div className="flex justify-between">
@@ -264,7 +265,7 @@ export default function ComprehensivePropertyTaxPage() {
 
               <div className="pt-4 border-t border-slate-200 mb-4">
                 <div className="flex justify-between">
-                  <span className="text-base font-semibold text-slate-900">합계 세액</span>
+                  <span className="text-base font-semibold text-slate-900">예상 합계 (재산세 등 공제 전)</span>
                   <span className="text-xl font-bold" style={{ color: category.color }}>
                     {formatNumber(result.total)}원
                   </span>
@@ -276,13 +277,13 @@ export default function ComprehensivePropertyTaxPage() {
           <div className="pt-4 border-t border-slate-200">
             <p className="text-xs font-semibold text-slate-600 mb-1">계산식</p>
             <pre className="text-xs font-mono text-slate-600 bg-white rounded p-2 mb-3 whitespace-pre-wrap glassmorphism glass-panel">
-{`(공시가격 × 60% - 공제액) = 과세표준
+{`(공시가격 - 공제액) × 60% = 과세표준
 과세표준 × 세율 = 산출세액
 산출세액 - 고령자공제 = 종합부동산세
 종합부동산세 × 20% = 농어촌특별세`}
             </pre>
             <p className="text-xs text-gray-500">
-              법적 근거: 종합부동산세법 제8조(과세표준·공제), 제9조(세율), 제10조(세액공제)
+              법적 근거: 종합부동산세법 제8조(과세표준·공제), 제9조(세율 및 세액)
             </p>
           </div>
         </div>

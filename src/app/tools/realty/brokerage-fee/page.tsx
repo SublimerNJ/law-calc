@@ -1,5 +1,6 @@
 'use client';
 
+import { getLeaseRate, rentMultiplier } from '@/lib/calc/brokerage-fee';
 import { useState } from 'react';
 import CalculatorLayout from '@/components/ui/CalculatorLayout';
 import { ActionInsight } from '@/components/ui/ActionInsight';
@@ -32,11 +33,12 @@ const SALE_TABLE = [
 ];
 
 const LEASE_TABLE = [
-  { max: 50_000_000, label: '5천만원 미만', rate: '0.5%', cap: '20만원' },
-  { max: 100_000_000, label: '5천만~1억원', rate: '0.4%', cap: '30만원' },
-  { max: 300_000_000, label: '1억~3억원', rate: '0.3%', cap: '없음' },
-  { max: 600_000_000, label: '3억~6억원', rate: '0.4%', cap: '없음' },
-  { max: Infinity, label: '6억원 이상', rate: '0.5%', cap: '없음' },
+  { max: 50_000_000, label: '5천만 원 미만', rate: '0.5%', cap: '20만 원' },
+  { max: 100_000_000, label: '5천만~1억 원 미만', rate: '0.4%', cap: '30만 원' },
+  { max: 600_000_000, label: '1억~6억 원 미만', rate: '0.3%', cap: '없음' },
+  { max: 1_200_000_000, label: '6억~12억 원 미만', rate: '0.4%', cap: '없음' },
+  { max: 1_500_000_000, label: '12억~15억 원 미만', rate: '0.5%', cap: '없음' },
+  { max: Infinity, label: '15억 원 이상', rate: '0.6%', cap: '없음' },
 ];
 
 function getSaleRate(amount: number): { rate: number; cap?: number } {
@@ -46,14 +48,6 @@ function getSaleRate(amount: number): { rate: number; cap?: number } {
   if (amount < 1_200_000_000) return { rate: 0.005 };
   if (amount < 1_500_000_000) return { rate: 0.006 };
   return { rate: 0.007 };
-}
-
-function getLeaseRate(amount: number): { rate: number; cap?: number } {
-  if (amount < 50_000_000) return { rate: 0.005, cap: 200_000 };
-  if (amount < 100_000_000) return { rate: 0.004, cap: 300_000 };
-  if (amount < 300_000_000) return { rate: 0.003 };
-  if (amount < 600_000_000) return { rate: 0.004 };
-  return { rate: 0.005 };
 }
 
 function formatNumber(n: number): string {
@@ -104,8 +98,7 @@ export default function BrokerageFeePage() {
         if (rentVal > 10_000_000) {
           setWarning('월세가 1,000만원을 초과합니다. 입력값을 확인해주세요.');
         }
-        // 환산보증금 = 보증금 + 월세 x 100
-        transactionAmount = amountVal + rentVal * 100;
+        transactionAmount = amountVal + rentVal * rentMultiplier(amountVal, rentVal);
       }
       rateInfo = getLeaseRate(transactionAmount);
     }
@@ -121,7 +114,7 @@ export default function BrokerageFeePage() {
       formula += `\n→ 상한 ${formatNumber(rateInfo.cap!)}원 적용`;
     }
     if (txType === 'lease' && leaseType === 'wolse') {
-      formula = `환산보증금 = ${formatNumber(amountVal)} + ${formatNumber(parseInt(monthlyRent, 10))} × 100 = ${formatNumber(transactionAmount)}원\n${formula}`;
+      formula = `환산보증금 = ${formatNumber(amountVal)} + ${formatNumber(parseInt(monthlyRent, 10))} × ${rentMultiplier(amountVal, Number(monthlyRent))} = ${formatNumber(transactionAmount)}원\n${formula}`;
     }
 
     setResult({
@@ -216,7 +209,7 @@ export default function BrokerageFeePage() {
         {error && <p className="text-red-500 text-sm mb-3">{error}</p>}
         {warning && <p className="text-orange-500 text-sm mb-3">{warning}</p>}
 
-        <button aria-label="Action button"
+        <button
           onClick={handleCalculate}
           className="w-full py-3 rounded-lg font-semibold text-white transition-opacity hover:opacity-90 mt-2"
           style={{ backgroundColor: category.color }}
@@ -253,7 +246,7 @@ export default function BrokerageFeePage() {
           </div>
 
           <div className="mb-4">
-            <p className="text-sm text-slate-600 mb-1">부가세 (10%)</p>
+            <p className="text-sm text-slate-600 mb-1">부가세 (10% 가정)</p>
             <p className="text-lg text-slate-900">{formatNumber(result.vat)}원</p>
           </div>
 
@@ -273,7 +266,7 @@ export default function BrokerageFeePage() {
 
           <div className="mb-4 p-3 rounded-lg bg-yellow-50 border border-yellow-200">
             <p className="text-xs text-yellow-700">
-              부가세는 법인 중개사무소만 부과됩니다. 개인 공인중개사는 부가세 면제 대상입니다.
+              위 합계는 일반과세자가 중개보수에 부가세 10%를 별도로 더한다고 가정했습니다. 실제로는 중개사무소의 과세 유형과 견적서에 부가세가 이미 포함됐는지 확인하세요.
             </p>
           </div>
 
@@ -305,7 +298,7 @@ export default function BrokerageFeePage() {
 
           <div className="mt-4 pt-4 border-t border-slate-200">
             <p className="text-xs text-gray-500">
-              법적 근거: 공인중개사법 시행규칙 제20조 제1항 별표1 | 월세 환산보증금: 보증금 + (월세 × 100)
+              법적 근거: 공인중개사법 시행규칙 제20조 제1항 별표1 | 월세 환산보증금: 보증금 + 월세 × 100이 5천만 원 미만이면 월세에 70을 곱해 다시 계산합니다.
             </p>
           </div>
 

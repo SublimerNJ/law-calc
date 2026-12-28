@@ -4,32 +4,14 @@ import { useState } from 'react';
 import CalculatorLayout from '@/components/ui/CalculatorLayout';
 import { ActionInsight } from '@/components/ui/ActionInsight';
 import { TOOLS, CATEGORIES } from '@/lib/tools-data';
+import { civilCost, SERVICE_FEE_UNIT } from '@/lib/calc/court-cost';
 
 const tool = TOOLS.find(t => t.id === 'lawsuit-cost')!;
 const category = CATEGORIES.find(c => c.id === 'court')!;
 
 type FilingMethod = 'offline' | 'ecourt';
 
-const SERVICE_FEE_UNIT = 5_500;
-const SERVICE_ROUNDS = { 1: 15, 2: 12, 3: 8 } as const;
-const SMALL_CLAIMS_LIMIT = 30_000_000;
-const SMALL_CLAIMS_ROUNDS = 10;
 const UNREALISTIC_LIMIT = 100_000_000_000;
-
-function calculateStampFee(amount: number): number {
-  let fee: number;
-  if (amount < 10_000_000) {
-    fee = amount * 0.005;
-  } else if (amount < 100_000_000) {
-    fee = amount * 0.0045 + 5_000;
-  } else if (amount < 1_000_000_000) {
-    fee = amount * 0.004 + 55_000;
-  } else {
-    fee = amount * 0.0035 + 555_000;
-  }
-  if (fee < 1_000) return 1_000;
-  return Math.floor(fee / 100) * 100;
-}
 
 function formatNumber(n: number): string {
   return n.toLocaleString('ko-KR');
@@ -40,7 +22,6 @@ interface CalcResult {
   offlineServiceFee: number;
   offlineTotal: number;
   ecourtStampFee: number;
-  ecourtDiscount: number;
   ecourtServiceFee: number;
   ecourtTotal: number;
   serviceRounds: number;
@@ -65,8 +46,8 @@ export default function LawsuitCostPage() {
     setError('');
     setWarning('');
     const val = parseInt(amount.replace(/,/g, ''), 10);
-    const plaintiffs = parseInt(plaintiffCount, 10);
-    const defendants = parseInt(defendantCount, 10);
+    const plaintiffs = Number(plaintiffCount);
+    const defendants = Number(defendantCount);
 
     if (!amount || isNaN(val)) {
       setError('소가를 입력해주세요.');
@@ -78,13 +59,13 @@ export default function LawsuitCostPage() {
       setResult(null);
       return;
     }
-    if (!plaintiffs || plaintiffs < 1) {
-      setError('원고는 최소 1명 이상이어야 합니다.');
+    if (!Number.isSafeInteger(plaintiffs) || plaintiffs < 1 || plaintiffs > 1_000_000) {
+      setError('원고 수는 1~1,000,000 사이의 정수로 입력하세요.');
       setResult(null);
       return;
     }
-    if (!defendants || defendants < 1) {
-      setError('피고는 최소 1명 이상이어야 합니다.');
+    if (!Number.isSafeInteger(defendants) || defendants < 1 || defendants > 1_000_000) {
+      setError('피고 수는 1~1,000,000 사이의 정수로 입력하세요.');
       setResult(null);
       return;
     }
@@ -93,59 +74,47 @@ export default function LawsuitCostPage() {
       setWarning('입력값이 비현실적으로 큽니다. 확인해주세요.');
     }
 
-    const totalParties = plaintiffs + defendants;
-    const isSmallClaims = val <= SMALL_CLAIMS_LIMIT && level === 1;
-
-    let baseStampFee = calculateStampFee(val);
-    if (level === 2) baseStampFee = Math.floor((baseStampFee * 1.5) / 100) * 100;
-    else if (level === 3) baseStampFee = Math.floor((baseStampFee * 2) / 100) * 100;
-
-    const serviceRounds = isSmallClaims ? SMALL_CLAIMS_ROUNDS : SERVICE_ROUNDS[level];
-
-    // 오프라인: 전체 당사자 수 × 회분
-    const offlineStampFee = baseStampFee;
-    const offlineServiceFee = totalParties * serviceRounds * SERVICE_FEE_UNIT;
-    const offlineTotal = offlineStampFee + offlineServiceFee;
-
-    // 전자소송: 인지대 10% 할인, 송달료는 피고(상대방) 수만 계산
-    let ecourtStampFee = Math.floor((baseStampFee * 0.9) / 100) * 100;
-    if (ecourtStampFee < 1_000) ecourtStampFee = 1_000;
-    const ecourtDiscount = offlineStampFee - ecourtStampFee;
-    const ecourtServiceFee = defendants * serviceRounds * SERVICE_FEE_UNIT;
+    const cost = civilCost(val, plaintiffs + defendants, level);
+    const { stamp: offlineStampFee, service: offlineServiceFee, rounds: serviceRounds, total: offlineTotal } = cost;
+    const isSmallClaims = serviceRounds === 10;
+    const ecourtStampFee = offlineStampFee * 9 / 10;
+    const ecourtServiceFee = offlineServiceFee;
     const ecourtTotal = ecourtStampFee + ecourtServiceFee;
-
     const savings = offlineTotal - ecourtTotal;
     const levelLabel = level === 1 ? '1심' : level === 2 ? '항소심' : '상고심';
 
     setResult({
       offlineStampFee, offlineServiceFee, offlineTotal,
-      ecourtStampFee, ecourtDiscount, ecourtServiceFee, ecourtTotal,
+      ecourtStampFee, ecourtServiceFee, ecourtTotal,
       serviceRounds, plaintiffs, defendants, savings, levelLabel, isSmallClaims,
     });
   };
 
   const handleAmountChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const raw = e.target.value.replace(/[^0-9]/g, '');
+    const raw = e.target.value.replace(/,/g, '');
+    if (!/^\d*$/.test(raw) || !Number.isSafeInteger(Number(raw))) {
+      e.stopPropagation();
+      setResult(null);
+      setError('금액은 원 단위 숫자로만 입력하세요.');
+      return;
+    }
     setAmount(raw);
   };
 
   const displayAmount = amount ? parseInt(amount, 10).toLocaleString('ko-KR') : '';
 
-  const currentTotal = result
-    ? (filingMethod === 'ecourt' ? result.ecourtTotal : result.offlineTotal)
-    : null;
-
   return (
     <CalculatorLayout tool={tool} category={category}>
-      <div className="premium-card p-6 mb-4">
+      <div className="premium-card p-6 mb-4" onChange={() => { setResult(null); setError(''); setWarning(''); }}>
         <h2 className="text-lg font-semibold text-slate-900 mb-4">계산 정보 입력</h2>
 
         <div className="mb-4">
-          <label className="block text-sm text-slate-600 mb-2">
+          <label htmlFor="lawsuit-cost-1" className="block text-sm text-slate-600 mb-2">
             소가 (원) <span className="text-red-500">(필수)</span>
           </label>
-          <p className="text-xs text-gray-500 mb-1">소가 = 소송에서 청구하는 금액</p>
+          <p className="text-xs text-gray-500 mb-1">금전 청구 1건 기준입니다. 항소·상고는 불복하는 금액을 입력하세요.</p>
           <input
+              id="lawsuit-cost-1"
             type="text"
             inputMode="numeric"
             value={displayAmount}
@@ -157,8 +126,9 @@ export default function LawsuitCostPage() {
 
         <div className="grid grid-cols-2 gap-4 mb-4">
           <div>
-            <label className="block text-sm text-slate-600 mb-2">원고 수</label>
+            <label htmlFor="lawsuit-cost-2" className="block text-sm text-slate-600 mb-2">원고 수</label>
             <input
+              id="lawsuit-cost-2"
               type="number"
               min={1}
               value={plaintiffCount}
@@ -167,8 +137,9 @@ export default function LawsuitCostPage() {
             />
           </div>
           <div>
-            <label className="block text-sm text-slate-600 mb-2">피고 수</label>
+            <label htmlFor="lawsuit-cost-3" className="block text-sm text-slate-600 mb-2">피고 수</label>
             <input
+              id="lawsuit-cost-3"
               type="number"
               min={1}
               value={defendantCount}
@@ -180,7 +151,7 @@ export default function LawsuitCostPage() {
 
         <div className="mb-4">
           <label className="block text-sm text-slate-600 mb-2">심급 선택</label>
-          <div className="flex gap-4">
+          <div className="flex flex-wrap gap-4">
             {([
               { value: 1 as const, label: '1심' },
               { value: 2 as const, label: '항소심 (인지대 1.5배)' },
@@ -202,7 +173,7 @@ export default function LawsuitCostPage() {
 
         <div className="mb-6">
           <label className="block text-sm text-slate-600 mb-2">접수 방법</label>
-          <div className="flex gap-4">
+          <div className="flex flex-wrap gap-4">
             {([
               { value: 'offline' as FilingMethod, label: '오프라인 (법원 창구)' },
               { value: 'ecourt' as FilingMethod, label: '전자소송 (인터넷)' },
@@ -220,13 +191,13 @@ export default function LawsuitCostPage() {
             ))}
           </div>
           {filingMethod === 'ecourt' && (
-            <p className="text-xs text-gray-500 mt-1">전자소송: 인지대 10% 할인 + 송달료 피고 수만 산정 (ecfs.scourt.go.kr)</p>
+            <p className="text-xs text-gray-500 mt-1">전자 제출 시 인지액의 90%를 적용합니다. 송달료는 양쪽 당사자 기준으로 예납액을 비교합니다.</p>
           )}
         </div>
 
         {error && (
           <div className="mb-4 p-3 rounded-lg bg-red-50 border border-red-200">
-            <p className="text-sm text-red-500">{error}</p>
+            <p className="text-sm text-red-700" role="alert">{error}</p>
           </div>
         )}
         {warning && (
@@ -235,7 +206,7 @@ export default function LawsuitCostPage() {
           </div>
         )}
 
-        <button aria-label="Action button"
+        <button
           onClick={handleCalculate}
           className="w-full py-3 rounded-lg font-semibold text-white transition-opacity hover:opacity-90"
           style={{ backgroundColor: category.color }}
@@ -249,19 +220,13 @@ export default function LawsuitCostPage() {
           {result.isSmallClaims && (
             <div className="premium-card p-4 mb-4 bg-teal-50 border border-blue-200">
               <p className="text-sm font-semibold text-teal-900">소액사건 자동 적용</p>
-              <p className="text-xs text-teal-800 mt-1">소가 3,000만원 이하 → 소액사건심판법 적용, 송달료 {SMALL_CLAIMS_ROUNDS}회 기준 산정</p>
+              <p className="text-xs text-teal-800 mt-1">1심 금전 청구 3,000만 원 이하로 송달료 {result.serviceRounds}회분을 적용했습니다.</p>
             </div>
           )}
           <div className="premium-card p-6 mb-4">
             <h2 className="text-lg font-semibold text-slate-900 mb-4">
               {filingMethod === 'ecourt' ? '전자소송' : '오프라인'} 소송비용 ({result.levelLabel})
             </h2>
-
-            {currentTotal === 0 && (
-              <div className="mb-4 p-3 rounded-lg bg-gray-50 border border-gray-200">
-                <p className="text-sm text-gray-600">해당 조건에서는 비용이 발생하지 않습니다.</p>
-              </div>
-            )}
 
             <table className="w-full mb-4">
               <tbody>
@@ -271,21 +236,9 @@ export default function LawsuitCostPage() {
                     {formatNumber(filingMethod === 'ecourt' ? result.ecourtStampFee : result.offlineStampFee)}원
                   </td>
                 </tr>
-                {filingMethod === 'ecourt' && result.ecourtDiscount > 0 && (
-                  <tr className="border-b border-slate-200">
-                    <td className="py-3 text-sm text-green-600">전자소송 할인 (-10%)</td>
-                    <td className="py-3 text-right text-green-600 font-medium">
-                      -{formatNumber(result.ecourtDiscount)}원
-                    </td>
-                  </tr>
-                )}
                 <tr className="border-b border-slate-200">
                   <td className="py-3 text-sm text-slate-600">
-                    송달료 (
-                    {filingMethod === 'ecourt'
-                      ? `피고 ${result.defendants}명`
-                      : `${result.plaintiffs + result.defendants}명`
-                    } × {result.serviceRounds}회 × {formatNumber(SERVICE_FEE_UNIT)}원)
+                    송달료 ({result.plaintiffs + result.defendants}명 × {result.serviceRounds}회 × {formatNumber(SERVICE_FEE_UNIT)}원)
                   </td>
                   <td className="py-3 text-right text-slate-900 font-medium">
                     {formatNumber(filingMethod === 'ecourt' ? result.ecourtServiceFee : result.offlineServiceFee)}원
@@ -332,7 +285,7 @@ export default function LawsuitCostPage() {
                   </td>
                   <td className={`py-2.5 text-right ${filingMethod === 'ecourt' ? 'font-semibold' : 'text-slate-600'}`}>
                     {formatNumber(result.ecourtServiceFee)}원
-                    <span className="block text-xs text-gray-400">피고 {result.defendants}명 × {result.serviceRounds}회</span>
+                    <span className="block text-xs text-gray-400">{result.plaintiffs + result.defendants}명 × {result.serviceRounds}회</span>
                   </td>
                 </tr>
                 <tr>
@@ -357,13 +310,13 @@ export default function LawsuitCostPage() {
 
             <div className="mt-4 pt-4 border-t border-slate-200">
               <p className="text-xs text-gray-500">
-                인지대: 민사소송등인지법 별표 기준 | 전자소송 할인: 민사소송 등에서의 전자문서 이용 등에 관한 법률
+                민사소송 등 인지법 제2조·제3조·제16조에 따른 계산입니다. 결제 수수료는 제외했습니다.
               </p>
               <p className="text-xs text-gray-500 mt-1">
-                송달료: 2026년 기준 1회 {formatNumber(SERVICE_FEE_UNIT)}원 | 심급별 회수: 1심 15회(소액 10회), 항소심 12회, 상고심 8회
+                송달료: 2026년 7월부터 1회 {formatNumber(SERVICE_FEE_UNIT)}원 | 심급별 회수: 1심 15회(소액 10회), 항소심 12회, 상고심 8회
               </p>
               <p className="text-xs text-gray-500 mt-1">
-                전자소송 송달료: 피고(상대방) 수만 산정 | 오프라인: 전체 당사자 수 산정
+                전자송달 여부와 실제 송달 횟수에 따라 사건 종료 후 돌려받는 잔액이 달라집니다.
               </p>
               <p className="text-xs text-gray-500 mt-1">
                 본 계산기는 참고용이며, 실제 소송비용은 법원의 판단에 따릅니다
@@ -371,7 +324,7 @@ export default function LawsuitCostPage() {
             </div>
           </div>
 
-          <ActionInsight calculatorId="lawsuit-cost" amount={Number(amount)} />
+          <ActionInsight calculatorId="lawsuit-cost" amount={filingMethod === 'ecourt' ? result.ecourtTotal : result.offlineTotal} />
         </>
       )}
     </CalculatorLayout>

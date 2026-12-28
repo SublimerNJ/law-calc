@@ -15,7 +15,7 @@ export interface LostIncomeResult {
   remainingMonths: number;
   treatmentMonths: number;
   residualDisabilityMonths: number;
-  monthlyNetIncome: number;
+  monthlyIncome: number;
   totalCoefficient: number;
   treatmentCoefficient: number;
   residualDisabilityCoefficient: number;
@@ -25,12 +25,10 @@ export interface LostIncomeResult {
   lostIncomeAfterFault: number;
   disabilityRate: number;
   faultRate: number;
-  livingExpenseDeduction: number;
 }
 
 const ANNUAL_DISCOUNT_RATE = 0.05;
 const MONTHLY_DISCOUNT_RATE = ANNUAL_DISCOUNT_RATE / 12;
-const LIVING_EXPENSE_DEDUCTION = 1 / 3;
 const HOFFMAN_COEFFICIENT_CAP = 240;
 
 function nonNegativeFinite(value: number): number {
@@ -82,7 +80,6 @@ export function calculateLostIncome(input: LostIncomeInput): LostIncomeResult {
   const method: DiscountMethod = input.method === 'leibniz' ? 'leibniz' : 'hoffman';
   const age = wholeNonNegative(input.age);
   const retirementAge = wholeNonNegative(input.retirementAge);
-  const monthlyIncome = nonNegativeFinite(input.monthlyIncome);
   const disabilityRate = boundedPercentage(input.disabilityRate);
   const faultRate = boundedPercentage(input.faultRate);
   const potentialMonths = age > 0 && retirementAge > age
@@ -93,9 +90,8 @@ export function calculateLostIncome(input: LostIncomeInput): LostIncomeResult {
     potentialMonths,
   );
   const residualDisabilityMonths = potentialMonths - treatmentMonths;
-  const monthlyNetIncome = potentialMonths > 0
-    ? Math.floor(monthlyIncome * (1 - LIVING_EXPENSE_DEDUCTION))
-    : 0;
+  // 89다카27949 concerns a death. This calculator covers injury only.
+  const monthlyIncome = potentialMonths > 0 ? wholeNonNegative(input.monthlyIncome) : 0;
 
   const totalCoefficient = calculatePresentValueCoefficient(potentialMonths, method);
   const treatmentCoefficient = calculatePresentValueCoefficient(treatmentMonths, method);
@@ -104,14 +100,14 @@ export function calculateLostIncome(input: LostIncomeInput): LostIncomeResult {
     totalCoefficient - treatmentCoefficient,
   );
   const treatmentLossBeforeFault = Math.floor(
-    monthlyNetIncome * treatmentCoefficient,
+    monthlyIncome * treatmentCoefficient,
   );
   const disabilityLossBeforeFault = Math.floor(
-    monthlyNetIncome * (disabilityRate / 100) * residualDisabilityCoefficient,
+    monthlyIncome * (disabilityRate / 100) * residualDisabilityCoefficient,
   );
   const lostIncomeBeforeFault = treatmentLossBeforeFault + disabilityLossBeforeFault;
   const lostIncomeAfterFault = Math.floor(
-    lostIncomeBeforeFault * (1 - faultRate / 100),
+    lostIncomeBeforeFault * (100 - faultRate) / 100,
   );
 
   return {
@@ -119,7 +115,7 @@ export function calculateLostIncome(input: LostIncomeInput): LostIncomeResult {
     remainingMonths: potentialMonths,
     treatmentMonths,
     residualDisabilityMonths,
-    monthlyNetIncome,
+    monthlyIncome,
     totalCoefficient,
     treatmentCoefficient,
     residualDisabilityCoefficient,
@@ -129,6 +125,20 @@ export function calculateLostIncome(input: LostIncomeInput): LostIncomeResult {
     lostIncomeAfterFault,
     disabilityRate,
     faultRate,
-    livingExpenseDeduction: LIVING_EXPENSE_DEDUCTION,
+  };
+}
+
+export const injuryExample = {
+  age: 40, monthlyIncome: 3_000_000, retirementAge: 65,
+  treatmentMonths: 6, disabilityRate: 20, faultRate: 10,
+};
+
+export function compareLostIncome(input: Omit<LostIncomeInput, 'method'>) {
+  const hoffman = calculateLostIncome({ ...input, method: 'hoffman' });
+  const leibniz = calculateLostIncome({ ...input, method: 'leibniz' });
+  return {
+    hoffman,
+    leibniz,
+    difference: Math.abs(hoffman.lostIncomeAfterFault - leibniz.lostIncomeAfterFault),
   };
 }

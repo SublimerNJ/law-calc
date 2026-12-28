@@ -44,8 +44,8 @@ export default function UnjustEnrichmentPage() {
       return;
     }
 
-    if (!acquiredDate) {
-      setError('부당이득 취득일을 입력해주세요.');
+    if (!acquiredDate || !returnDate) {
+      setError('계산 구간의 두 날짜를 입력하세요.');
       setResult(null);
       return;
     }
@@ -72,8 +72,8 @@ export default function UnjustEnrichmentPage() {
         <h2 className="text-lg font-semibold text-slate-900 mb-4">계산 정보 입력</h2>
 
         <div className="mb-4">
-          <label className="block text-sm text-slate-600 mb-2">부당이득 금액 (원) *</label>
-          <p className="text-xs text-gray-500 mb-1">상대방이 부당하게 취득한 금액 (예: 초과 지급액, 착오 송금액)</p>
+          <label className="block text-sm text-slate-600 mb-2">{beneficiaryType === 'good' ? '현존이익' : '반환 원금'} (원) *</label>
+          <p className="text-xs text-gray-500 mb-1">선의를 선택했다면 남아 있다고 확인한 이익만 입력하세요.</p>
           <input
             type="text"
             inputMode="numeric"
@@ -90,7 +90,7 @@ export default function UnjustEnrichmentPage() {
         </div>
 
         <div className="mb-4">
-          <label className="block text-sm text-slate-600 mb-2">부당이득 취득일 *</label>
+          <label className="block text-sm text-slate-600 mb-2">계산 시작 기준일 *</label>
           <input
             type="date"
             value={acquiredDate}
@@ -137,7 +137,7 @@ export default function UnjustEnrichmentPage() {
         )}
         {warning && <p className="text-orange-500 text-sm mt-2 mb-3">{warning}</p>}
 
-        <button aria-label="Action button"
+        <button
           onClick={handleCalculate}
           className="w-full py-3 rounded-lg font-semibold text-white transition-opacity hover:opacity-90"
           style={{ backgroundColor: category.color }}
@@ -180,26 +180,26 @@ export default function UnjustEnrichmentPage() {
           <div className={`mb-4 p-3 rounded-lg ${beneficiaryType === 'good' ? 'bg-cyan-50 border border-cyan-200' : 'bg-red-50 border border-red-200'}`}>
             {beneficiaryType === 'good' ? (
               <p className="text-sm text-cyan-700">
-                선의 수익자는 현존이익 한도 내에서 반환하며, 반환청구를 받은 날부터 이자 부담 (민법 제748조 제1항). 이미 소비·훼손된 부분은 반환 불요.
+                선의인 기간에는 입력한 현존이익만 표시합니다. 법률상 원인이 없음을 나중에 알았다면 이후 기간을 나누어 검토하세요.
               </p>
             ) : (
               <p className="text-sm text-red-600 font-semibold">
-                악의 수익자는 받은 이익 전부 + 이자(취득일부터) + 손해배상 책임 (민법 제748조 제2항, 제749조). 민법 제379조 법정이율 연 5% 적용.
+                악의 수익자는 받은 이익 전부 + 이자(악의인 기간) + 손해배상 책임 (민법 제748조 제2항, 제749조). 민법 제379조 법정이율 연 5% 적용.
               </p>
             )}
           </div>
 
-          <div className="mt-4 pt-4 border-t border-slate-200">
+           {beneficiaryType === 'bad' && <div className="mt-4 pt-4 border-t border-slate-200">
             <p className="text-xs font-semibold text-slate-600 mb-2">계산식</p>
             <p className="text-xs text-gray-500 font-mono">원금 × 5% × 일수/365 = 이자</p>
             <p className="text-xs text-gray-500 font-mono mt-1">원금 + 이자 = 합계</p>
-          </div>
+          </div>}
           <div className="mt-3 pt-3 border-t border-slate-200">
             <p className="text-xs text-gray-500">
               법적 근거: 민법 제741조(부당이득의 내용), 제748조 제1항(선의 수익자 현존이익 반환), 제748조 제2항(악의 수익자 전액+이자+손해배상), 제749조(비용상환), 제379조(법정이율 연 5%)
             </p>
             <p className="text-xs text-gray-500 mt-1">
-              ※ 이자 기산점: 악의 수익자는 취득일부터, 선의 수익자는 반환청구를 받은 날부터 (대법원 판례 기준)
+              수익자가 소송에서 패소한 경우에는 민법 제749조 제2항의 적용 시점도 확인하세요.
             </p>
           </div>
         </div>
@@ -223,7 +223,7 @@ export default function UnjustEnrichmentPage() {
           </li>
           <li className="flex gap-3">
             <span className="flex-shrink-0 w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold text-slate-900" style={{ backgroundColor: '#06b6d4' }}>4</span>
-            <span className="text-sm text-slate-600">시효: 부당이득 안 날부터 10년</span>
+            <span className="text-sm text-slate-600">반환청구권을 행사할 수 있었던 시점과 적용 시효 확인</span>
           </li>
         </ol>
       </div>

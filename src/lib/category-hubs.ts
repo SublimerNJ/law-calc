@@ -43,7 +43,7 @@ export const CATEGORY_HUBS: Record<string, CategoryHubContent> = {
       alimony: '유책행위와 혼인관계의 경과를 정리하면서 위자료 판단자료를 점검하려는 경우',
       'child-support': '부모 소득과 자녀 연령을 기준표에 대입해 표준 양육비를 확인하려는 경우',
       'property-division': '공동재산·채무와 기여도 비율을 분리해 재산분할 참고액을 보려는 경우',
-      'inheritance-tax': '상속 또는 증여로 이전된 재산의 과세 구조를 먼저 가늠하려는 경우',
+      'inheritance-tax': '일괄공제를 적용한 상속세 산출세액을 먼저 가늠하려는 경우',
       'forced-heirship': '유류분 산정의 기초재산과 권리자별 비율을 정리하려는 경우',
       'inheritance-order': '가족관계에 따라 상속순위와 법정상속분을 확인하려는 경우',
     },

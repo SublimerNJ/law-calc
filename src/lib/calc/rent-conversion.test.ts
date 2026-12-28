@@ -14,8 +14,8 @@ import {
 describe("rent conversion legal rates", () => {
   it("keeps the current Bank of Korea base rate and effective date together", () => {
     expect(CURRENT_BASE_RATE).toEqual({
-      value: 3,
-      effectiveDate: "2026-08-27",
+      value: 3.25,
+      effectiveDate: "2026-11-26",
     });
   });
 

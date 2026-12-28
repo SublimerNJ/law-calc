@@ -1,424 +1,205 @@
 'use client';
 
-import Link from 'next/link';
-import { useState, type ChangeEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import CalculatorLayout from '@/components/ui/CalculatorLayout';
 import { ActionInsight } from '@/components/ui/ActionInsight';
 import { CATEGORIES, TOOLS } from '@/lib/tools-data';
-import {
-  calculateLostIncome,
-  type DiscountMethod,
-  type LostIncomeResult,
-} from '@/lib/calc/lost-income';
+import { compareLostIncome, injuryExample as example, type DiscountMethod } from '@/lib/calc/lost-income';
 
 const tool = TOOLS.find((item) => item.id === 'lost-income')!;
 const category = CATEGORIES.find((item) => item.id === 'damages')!;
+const methodLabels = { hoffman: '호프만식(월 단리)', leibniz: '라이프니츠식(월 복리)' };
+const exampleResult = compareLostIncome(example);
+const empty = {
+  age: '', monthlyIncome: '', retirement: '65', customRetirement: '',
+  treatmentMonths: '', disabilityRate: '', faultRate: '',
+};
+const fieldClass = 'w-full bg-white border border-slate-300 rounded-lg px-3 py-3 text-base text-slate-900 focus:border-teal-700';
+const labelClass = 'block text-sm font-medium text-slate-800 mb-1.5';
 
-type RetirementOption = '60' | '65' | 'custom';
-
-function formatNumber(value: number): string {
-  return value.toLocaleString('ko-KR');
-}
-
-function methodLabel(method: DiscountMethod): string {
-  return method === 'hoffman' ? '호프만식(월 단리)' : '라이프니츠식(월 복리)';
-}
-
-function parseInteger(value: string): number {
-  return Number.parseInt(value.replace(/,/g, ''), 10);
-}
-
-function parseDecimal(value: string): number {
-  return Number.parseFloat(value);
+function won(value: number) {
+  return value.toLocaleString('ko-KR') + '원';
 }
 
 export default function LostIncomePage() {
-  const [age, setAge] = useState('');
-  const [monthlyIncome, setMonthlyIncome] = useState('');
-  const [retirementOption, setRetirementOption] = useState<RetirementOption>('65');
-  const [customRetirementAge, setCustomRetirementAge] = useState('');
-  const [treatmentMonths, setTreatmentMonths] = useState('');
-  const [disabilityRate, setDisabilityRate] = useState('');
-  const [faultRate, setFaultRate] = useState('');
+  const [fields, setFields] = useState(empty);
   const [method, setMethod] = useState<DiscountMethod>('hoffman');
-  const [error, setError] = useState<string | null>(null);
-  const [result, setResult] = useState<LostIncomeResult | null>(null);
+  const [error, setError] = useState('');
+  const [comparison, setComparison] = useState<typeof exampleResult | null>(null);
+  const result = comparison?.[method];
 
-  // The example is rendered from the same pure function used by the form.
-  const verificationExample = calculateLostIncome({
-    age: 40,
-    monthlyIncome: 3_000_000,
-    retirementAge: 65,
-    treatmentMonths: 6,
-    disabilityRate: 20,
-    faultRate: 10,
-    method: 'hoffman',
-  });
+  function update(field: keyof typeof empty, value: string) {
+    setFields({ ...fields, [field]: value });
+    setError('');
+    setComparison(null);
+  }
 
-  const handleCalculate = () => {
-    setError(null);
+  function loadExample() {
+    setFields({
+      age: String(example.age), monthlyIncome: example.monthlyIncome.toLocaleString('ko-KR'),
+      retirement: String(example.retirementAge), customRetirement: '',
+      treatmentMonths: String(example.treatmentMonths), disabilityRate: String(example.disabilityRate),
+      faultRate: String(example.faultRate),
+    });
+    setError('');
+    setComparison(exampleResult);
+  }
 
-    const ageValue = parseInteger(age);
-    const incomeValue = parseInteger(monthlyIncome);
-    const retirementAge = retirementOption === 'custom'
-      ? parseInteger(customRetirementAge)
-      : parseInteger(retirementOption);
-    const treatmentMonthsValue = treatmentMonths.trim() === ''
-      ? 0
-      : parseInteger(treatmentMonths);
-    const disabilityRateValue = parseDecimal(disabilityRate);
-    const faultRateValue = faultRate.trim() === '' ? 0 : parseDecimal(faultRate);
+  function calculate(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const age = Number(fields.age);
+    const monthlyIncome = Number(fields.monthlyIncome.replaceAll(',', ''));
+    const retirementAge = Number(fields.retirement === 'custom' ? fields.customRetirement : fields.retirement);
+    const treatmentMonths = Number(fields.treatmentMonths);
+    const disabilityRate = Number(fields.disabilityRate);
+    const faultRate = Number(fields.faultRate);
 
-    if (!Number.isInteger(ageValue) || ageValue <= 0) {
-      setError('사고 당시 나이를 입력해주세요.');
-      setResult(null);
-      return;
+    if (!Number.isInteger(age) || age < 1 || age > 100) {
+      return setError('사고 당시 나이를 1~100세 사이의 정수로 입력해 주세요.');
     }
-    if (ageValue > 100) {
-      setError('나이는 100세 이하로 입력해주세요.');
-      setResult(null);
-      return;
+    if (!Number.isSafeInteger(monthlyIncome * 240) || monthlyIncome <= 0) {
+      return setError('월소득은 원 단위의 양수로 입력해 주세요. 금액의 자릿수도 확인해 주세요.');
     }
-    if (!Number.isInteger(incomeValue) || incomeValue <= 0) {
-      setError('월 순수입을 입력해주세요.');
-      setResult(null);
-      return;
+    if (!Number.isInteger(retirementAge) || retirementAge <= age || retirementAge > 120) {
+      return setError('가동 종료 나이는 사고 당시보다 크고 120세 이하인 정수로 입력해 주세요.');
     }
-    if (!Number.isInteger(retirementAge) || retirementAge <= 0) {
-      setError('가동연한 종료 나이를 입력해주세요.');
-      setResult(null);
-      return;
+    const remaining = (retirementAge - age) * 12;
+    if (!Number.isInteger(treatmentMonths) || treatmentMonths < 0 || treatmentMonths > remaining) {
+      return setError(`전혀 일하지 못한 기간은 0~${remaining}개월 사이의 정수로 입력해 주세요.`);
     }
-    if (retirementAge > 120) {
-      setError('가동연한 종료 나이는 120세 이하로 입력해주세요.');
-      setResult(null);
-      return;
+    if (!fields.disabilityRate.trim() || !Number.isFinite(disabilityRate) || disabilityRate < 0 || disabilityRate > 100) {
+      return setError('전혀 일하지 못한 기간 이후의 노동능력상실률을 0~100%로 입력해 주세요.');
     }
-    if (ageValue >= retirementAge) {
-      setError(`사고 당시 나이(${ageValue}세)가 가동연한(${retirementAge}세) 이상입니다. 나이 또는 가동연한을 확인해주세요.`);
-      setResult(null);
-      return;
-    }
-    if (!Number.isInteger(treatmentMonthsValue) || treatmentMonthsValue < 0) {
-      setError('취업불능 기간은 0개월 이상으로 입력해주세요.');
-      setResult(null);
-      return;
-    }
-    if (disabilityRate.trim() === '' || !Number.isFinite(disabilityRateValue)) {
-      setError('노동능력 상실률을 입력해주세요.');
-      setResult(null);
-      return;
-    }
-    if (disabilityRateValue < 0 || disabilityRateValue > 100) {
-      setError('노동능력 상실률은 0~100%로 입력해주세요.');
-      setResult(null);
-      return;
-    }
-    if (!Number.isFinite(faultRateValue) || faultRateValue < 0 || faultRateValue > 100) {
-      setError('과실비율은 0~100%로 입력해주세요.');
-      setResult(null);
-      return;
+    if (!Number.isFinite(faultRate) || faultRate < 0 || faultRate > 100) {
+      return setError('피해자 과실비율을 0~100%로 입력해 주세요.');
     }
 
-    setResult(
-      calculateLostIncome({
-        age: ageValue,
-        monthlyIncome: incomeValue,
-        retirementAge,
-        treatmentMonths: treatmentMonthsValue,
-        disabilityRate: disabilityRateValue,
-        faultRate: faultRateValue,
-        method,
-      }),
-    );
-  };
-
-  const handleNumberChange = (setter: (value: string) => void) => (
-    event: ChangeEvent<HTMLInputElement>,
-  ) => {
-    setter(event.target.value.replace(/[^0-9]/g, ''));
-  };
+    setError('');
+    setComparison(compareLostIncome({ age, monthlyIncome, retirementAge, treatmentMonths, disabilityRate, faultRate }));
+  }
 
   return (
     <CalculatorLayout tool={tool} category={category}>
-      <div className="premium-card p-6 mb-4">
-        <h2 className="text-lg font-semibold text-slate-900 mb-4">계산 정보 입력</h2>
-
-        <div className="mb-4">
-          <label className="block text-sm text-slate-600 mb-2" htmlFor="lost-income-age">
-            사고 당시 나이 (세) *
-          </label>
-          <input
-            id="lost-income-age"
-            type="text"
-            inputMode="numeric"
-            value={age}
-            onChange={handleNumberChange(setAge)}
-            placeholder="예: 40"
-            className="w-full bg-white border border-slate-200 rounded-lg px-4 py-3 text-slate-900 focus:border-teal-700 focus:outline-none glassmorphism glass-panel"
-          />
-        </div>
-
-        <div className="mb-4">
-          <label className="block text-sm text-slate-600 mb-2" htmlFor="lost-income-monthly">
-            월 순수입 (원, 세후 실수령액) *
-          </label>
-          <input
-            id="lost-income-monthly"
-            type="text"
-            inputMode="numeric"
-            value={monthlyIncome ? formatNumber(parseInteger(monthlyIncome)) : ''}
-            onChange={handleNumberChange(setMonthlyIncome)}
-            placeholder="예: 3,000,000"
-            className="w-full bg-white border border-slate-200 rounded-lg px-4 py-3 text-slate-900 focus:border-teal-700 focus:outline-none glassmorphism glass-panel"
-          />
-          {monthlyIncome && (
-            <p className="text-xs text-gray-500 mt-1">{formatNumber(parseInteger(monthlyIncome))}원</p>
-          )}
-        </div>
-
-        <div className="mb-4">
-          <label className="block text-sm text-slate-600 mb-2" htmlFor="lost-income-retirement">
-            가동연한 종료 나이
-          </label>
-          <select
-            id="lost-income-retirement"
-            value={retirementOption}
-            onChange={(event) => setRetirementOption(event.target.value as RetirementOption)}
-            className="w-full bg-white border border-slate-200 rounded-lg px-4 py-3 text-slate-900 focus:border-teal-700 focus:outline-none glassmorphism glass-panel"
-          >
-            <option value="65">65세 (대법원 전원합의체 판결 기준, 2018다248909)</option>
-            <option value="60">60세 (구 기준)</option>
-            <option value="custom">직접 입력</option>
-          </select>
-          {retirementOption === 'custom' && (
-            <input
-              id="lost-income-custom-retirement"
-              type="text"
-              inputMode="numeric"
-              value={customRetirementAge}
-              onChange={handleNumberChange(setCustomRetirementAge)}
-              placeholder="가동연한 나이 입력"
-              className="w-full mt-2 bg-white border border-slate-200 rounded-lg px-4 py-3 text-slate-900 focus:border-teal-700 focus:outline-none glassmorphism glass-panel"
-            />
-          )}
-          <p className="text-xs text-gray-500 mt-1">
-            직업·연령·건강상태 등 구체적 사정에 따라 법원이 다르게 인정할 수 있습니다.
+      <form onSubmit={calculate} className="space-y-5">
+        <div className="rounded-xl bg-slate-50 border border-slate-200 p-4">
+          <div className="flex items-center justify-between flex-wrap gap-2">
+            <h2 className="font-semibold text-slate-900">부상 사례로 비교해 보기</h2>
+            <button type="button" onClick={loadExample} className="rounded-lg border border-teal-700 bg-white px-3 py-2 text-sm font-medium text-teal-800 hover:bg-teal-50">
+              예시 불러오기
+            </button>
+          </div>
+          <p className="text-sm leading-relaxed text-slate-700 mt-2">
+            40세에 사고를 당한 월소득 300만 원의 근로자가 6개월간 일을 쉬고, 이후 65세까지 노동능력의 20%를 잃었다고 가정합니다.
+            피해자 과실 10%를 반영하면 두 방식의 차이는 <strong>{won(exampleResult.difference)}</strong>입니다.
           </p>
         </div>
-
-        <div className="mb-4">
-          <label className="block text-sm text-slate-600 mb-2" htmlFor="lost-income-treatment">
-            취업불능 기간 (개월, 치료기간)
-          </label>
-          <input
-            id="lost-income-treatment"
-            type="text"
-            inputMode="numeric"
-            value={treatmentMonths}
-            onChange={handleNumberChange(setTreatmentMonths)}
-            placeholder="예: 6"
-            className="w-full bg-white border border-slate-200 rounded-lg px-4 py-3 text-slate-900 focus:border-teal-700 focus:outline-none glassmorphism glass-panel"
-          />
-          <p className="text-xs text-gray-500 mt-1">
-            치료기간은 전부 취업불능으로, 그 뒤 기간은 입력한 노동능력 상실률로 분리합니다.
-          </p>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label className={labelClass} htmlFor="lost-income-age">사고 당시 만 나이 (세)</label>
+            <input id="lost-income-age" required type="text" inputMode="numeric" pattern="[0-9]+" value={fields.age}
+              onChange={event => update('age', event.target.value)} placeholder="40" className={fieldClass} />
+          </div>
+          <div>
+            <label className={labelClass} htmlFor="lost-income-retirement">가동 종료 나이 (세)</label>
+            <select id="lost-income-retirement" value={fields.retirement} onChange={event => update('retirement', event.target.value)} className={fieldClass}>
+              <option value="65">65세 (일반 육체노동)</option>
+              <option value="60">60세</option>
+              <option value="custom">직접 입력</option>
+            </select>
+            {fields.retirement === 'custom' && (
+              <input id="lost-income-custom-retirement" aria-label="가동 종료 나이 직접 입력" required type="text" inputMode="numeric" pattern="[0-9]+"
+                value={fields.customRetirement} onChange={event => update('customRetirement', event.target.value)}
+                placeholder="종료 나이" className={fieldClass + ' mt-2'} />
+            )}
+          </div>
         </div>
-
-        <div className="mb-4">
-          <label className="block text-sm text-slate-600 mb-2" htmlFor="lost-income-disability">
-            노동능력 상실률 (%, 완전 상실 = 100) *
-          </label>
-          <input
-            id="lost-income-disability"
-            type="text"
-            inputMode="decimal"
-            value={disabilityRate}
-            onChange={(event) => setDisabilityRate(event.target.value.replace(/[^0-9.]/g, ''))}
-            placeholder="예: 20"
-            className="w-full bg-white border border-slate-200 rounded-lg px-4 py-3 text-slate-900 focus:border-teal-700 focus:outline-none glassmorphism glass-panel"
-          />
+        <div>
+          <label className={labelClass} htmlFor="lost-income-monthly">사고 전 월소득 (원)</label>
+          <input id="lost-income-monthly" required type="text" inputMode="numeric" value={fields.monthlyIncome}
+            pattern="[0-9]+|[0-9]{1,3}(,[0-9]{3})+" placeholder="3,000,000" className={fieldClass}
+            onChange={event => {
+              const value = event.target.value;
+              const digits = value.replaceAll(',', '');
+              update('monthlyIncome', /^[0-9]{1,15}$/.test(digits) ? Number(digits).toLocaleString('ko-KR') : value);
+            }} />
+          <p className="text-xs text-slate-600 mt-1.5">근로자는 급여명세서에서 소득세를 떼기 전의 소득을 확인하세요. 부상 사례이므로 생계비를 일괄 공제하지 않습니다.</p>
         </div>
-
-        <div className="mb-4">
-          <label className="block text-sm text-slate-600 mb-2" htmlFor="lost-income-fault">
-            과실비율 (피해자, %)
-          </label>
-          <input
-            id="lost-income-fault"
-            type="text"
-            inputMode="decimal"
-            value={faultRate}
-            onChange={(event) => setFaultRate(event.target.value.replace(/[^0-9.]/g, ''))}
-            placeholder="예: 0"
-            className="w-full bg-white border border-slate-200 rounded-lg px-4 py-3 text-slate-900 focus:border-teal-700 focus:outline-none glassmorphism glass-panel"
-          />
+        <div>
+          <label className={labelClass} htmlFor="lost-income-treatment">사고 직후 전혀 일하지 못한 기간 (개월)</label>
+          <input id="lost-income-treatment" type="text" inputMode="numeric" pattern="[0-9]*" value={fields.treatmentMonths}
+            onChange={event => update('treatmentMonths', event.target.value)} placeholder="비우면 0개월" className={fieldClass} />
+          <p className="text-xs text-slate-600 mt-1.5">이 기간은 상실률 100%로 계산합니다. 일하면서 통원한 달까지 포함하면 금액이 커집니다.</p>
         </div>
-
-        <div className="mb-6">
-          <label className="block text-sm text-slate-600 mb-2" htmlFor="lost-income-method">
-            현재가 환산 방식
-          </label>
-          <select
-            id="lost-income-method"
-            value={method}
-            onChange={(event) => setMethod(event.target.value as DiscountMethod)}
-            className="w-full bg-white border border-slate-200 rounded-lg px-4 py-3 text-slate-900 focus:border-teal-700 focus:outline-none glassmorphism glass-panel"
-          >
-            <option value="hoffman">호프만식 — 월 5/12% 단리, 계수 240 상한</option>
-            <option value="leibniz">라이프니츠식 — 월 5/12% 복리</option>
-          </select>
-          <p className="text-xs text-gray-500 mt-1">
-            사건의 적용 방식은 법원·보험약관·당사자 주장에 따라 달라질 수 있어 두 방식을 비교할 수 있게 했습니다.
-          </p>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label className={labelClass} htmlFor="lost-income-disability">이후 노동능력상실률 (%)</label>
+            <input id="lost-income-disability" required type="text" inputMode="decimal" pattern="[0-9]+([.][0-9]+)?" value={fields.disabilityRate}
+              onChange={event => update('disabilityRate', event.target.value)} placeholder="20" className={fieldClass} />
+            <p className="text-xs text-slate-600 mt-1.5">가동 종료까지 같은 비율을 적용합니다. 완전히 회복했다면 0을 입력하세요.</p>
+          </div>
+          <div>
+            <label className={labelClass} htmlFor="lost-income-fault">피해자 과실비율 (%)</label>
+            <input id="lost-income-fault" type="text" inputMode="decimal" pattern="[0-9]+([.][0-9]+)?" value={fields.faultRate}
+              onChange={event => update('faultRate', event.target.value)} placeholder="비우면 0%" className={fieldClass} />
+          </div>
         </div>
-
-        {error && <p className="text-red-500 text-sm mb-3">{error}</p>}
-
-        <button
-          type="button"
-          aria-label="일실수입 계산"
-          onClick={handleCalculate}
-          className="w-full py-3 rounded-lg font-semibold text-white transition-opacity hover:opacity-90"
-          style={{ backgroundColor: category.color }}
-        >
-          계산하기
+        {error && <p role="alert" className="text-red-700 text-sm">{error}</p>}
+        <button type="submit" className="w-full py-3 rounded-lg font-semibold text-white bg-teal-800 hover:bg-teal-900">
+          두 방식으로 계산하기
         </button>
-      </div>
+      </form>
 
-      <div className="premium-card p-6 mb-4">
-        <h2 className="text-lg font-semibold text-slate-900 mb-3">함수로 다시 계산한 검산 예시</h2>
-        <p className="text-sm text-slate-600 leading-relaxed mb-4">
-          아래 금액은 설명에 적어 둔 결과를 복사한 값이 아니라, 입력값을 순수 계산 함수에 다시 넣어 화면에 렌더링한 값입니다.
-        </p>
-        <div className="rounded-lg border border-slate-200 bg-slate-50 p-4 text-sm text-slate-700">
-          <p className="font-semibold text-slate-900 mb-2">
-            40세 · 월 순수입 3,000,000원 · 가동연한 65세 · 치료 6개월 · 장해 20% · 과실 10% · {methodLabel(verificationExample.method)}
-          </p>
-          <dl className="grid gap-2 sm:grid-cols-2">
-            <div>
-              <dt className="text-xs text-slate-500">치료기간 손해</dt>
-              <dd className="font-medium">{formatNumber(verificationExample.treatmentLossBeforeFault)}원</dd>
+      <div aria-live="polite">
+        {comparison && result && (
+          <section className="mt-6">
+            <h2 className="text-lg font-semibold text-slate-900">{comparison === exampleResult ? '예시 결과' : '계산 결과'} · 과실 반영 후 일실수입</h2>
+            <p className="text-sm mt-1 mb-3 text-slate-600">금액을 선택하면 아래에서 계산 과정을 볼 수 있습니다.</p>
+            <div className="grid gap-2 sm:grid-cols-2">
+              {([comparison.hoffman, comparison.leibniz]).map(item => (
+                <button key={item.method} type="button" aria-pressed={method === item.method}
+                  onClick={() => setMethod(item.method)}
+                  className="rounded-xl border border-slate-300 p-3 text-left text-sm text-slate-700 aria-pressed:border-teal-700 aria-pressed:bg-teal-50 aria-pressed:text-teal-900">
+                  {methodLabels[item.method]}
+                  <strong className="block mt-1 text-xl break-all tabular-nums">{won(item.lostIncomeAfterFault)}</strong>
+                </button>
+              ))}
             </div>
-            <div>
-              <dt className="text-xs text-slate-500">치료 후 장해분</dt>
-              <dd className="font-medium">{formatNumber(verificationExample.disabilityLossBeforeFault)}원</dd>
-            </div>
-            <div>
-              <dt className="text-xs text-slate-500">과실상계 전 합계</dt>
-              <dd className="font-medium">{formatNumber(verificationExample.lostIncomeBeforeFault)}원</dd>
-            </div>
-            <div>
-              <dt className="text-xs text-slate-500">과실상계 후</dt>
-              <dd className="font-medium">{formatNumber(verificationExample.lostIncomeAfterFault)}원</dd>
-            </div>
-          </dl>
-        </div>
-      </div>
-
-      {result !== null && (
-        <div className="premium-card p-6">
-          <h2 className="text-lg font-semibold text-slate-900 mb-4">계산 결과</h2>
-
-          {result.lostIncomeAfterFault === 0 && (
-            <div className="mb-4 p-3 rounded-lg bg-teal-50 border border-blue-200">
-              <p className="text-sm text-teal-800">일실수입이 0원으로 계산되었습니다. 입력한 기간·상실률·과실비율을 확인해주세요.</p>
-            </div>
-          )}
-
-          <div className="grid gap-4 sm:grid-cols-2 mb-5">
-            <div>
-              <p className="text-sm text-slate-600 mb-1">현재가 환산 방식</p>
-              <p className="text-lg text-slate-900">{methodLabel(result.method)}</p>
-            </div>
-            <div>
-              <p className="text-sm text-slate-600 mb-1">잔여 가동기간</p>
-              <p className="text-lg text-slate-900">
-                {result.remainingMonths}개월 ({(result.remainingMonths / 12).toFixed(1)}년)
-              </p>
-            </div>
-            <div>
-              <p className="text-sm text-slate-600 mb-1">월 순소득 (생활비 1/3 공제)</p>
-              <p className="text-lg text-slate-900">{formatNumber(result.monthlyNetIncome)}원</p>
-            </div>
-            <div>
-              <p className="text-sm text-slate-600 mb-1">전체 기간 계수</p>
-              <p className="text-lg text-slate-900">{result.totalCoefficient.toFixed(4)}</p>
-            </div>
-          </div>
-
-          <div className="rounded-xl border border-slate-200 divide-y divide-slate-200">
-            <div className="p-4">
-              <div className="flex flex-wrap justify-between gap-2">
-                <p className="font-semibold text-slate-900">1단계 · 치료·취업불능 기간</p>
-                <p className="font-semibold text-slate-900">{formatNumber(result.treatmentLossBeforeFault)}원</p>
-              </div>
-              <p className="text-sm text-slate-600 mt-1">
-                {result.treatmentMonths}개월 × 월 순소득 × {result.treatmentCoefficient.toFixed(4)} 계수
-              </p>
-            </div>
-            <div className="p-4">
-              <div className="flex flex-wrap justify-between gap-2">
-                <p className="font-semibold text-slate-900">2단계 · 치료 후 노동능력 상실분</p>
-                <p className="font-semibold text-slate-900">{formatNumber(result.disabilityLossBeforeFault)}원</p>
-              </div>
-              <p className="text-sm text-slate-600 mt-1">
-                {result.residualDisabilityMonths}개월 × 월 순소득 × {result.disabilityRate}% × {result.residualDisabilityCoefficient.toFixed(4)} 계수
-              </p>
-            </div>
-            <div className="p-4">
-              <div className="flex flex-wrap justify-between gap-2">
-                <p className="font-semibold text-slate-900">3단계 · 과실상계 전 합계</p>
-                <p className="font-semibold text-slate-900">{formatNumber(result.lostIncomeBeforeFault)}원</p>
-              </div>
-              <p className="text-sm text-slate-600 mt-1">1단계 + 2단계</p>
-            </div>
-          </div>
-
-          <div className="mt-5 pt-4 border-t border-slate-200">
-            <p className="text-sm text-slate-600 mb-1">과실상계 후 일실수입 참고액</p>
-            <p className="text-2xl font-bold" style={{ color: category.color }}>
-              {formatNumber(result.lostIncomeAfterFault)}원
+            <p className="text-sm text-slate-700 leading-relaxed mt-3">
+              차이는 <strong>{won(comparison.difference)}</strong>입니다. 앞으로 매달 잃을 소득을 사고일에 한 번에 받는다고 보고 연 5%를 월 단위로 나눠 이자를 뺍니다.
+              라이프니츠식은 이자에 붙는 이자까지 반영합니다.
+              {comparison.hoffman.totalCoefficient === 240 && ' 이번 계산에는 호프만 계수 상한 240을 적용했습니다.'}
             </p>
-            <p className="text-xs text-slate-500 mt-1">과실비율 {result.faultRate}% 적용 · 원 미만 버림</p>
-          </div>
-
-          <div className="mt-5 pt-4 border-t border-slate-200">
-            <p className="text-xs font-semibold text-slate-600 mb-1">단계별 산식</p>
-            <pre className="text-xs font-mono text-slate-600 bg-white rounded p-2 mb-3 whitespace-pre-wrap glassmorphism glass-panel">
-{`월 순소득 = 월 순수입 × (1 - 생활비 1/3)
-1단계 = 월 순소득 × 치료기간 현재가 계수
-2단계 = 월 순소득 × 노동능력상실률 × (전체기간 계수 - 치료기간 계수)
-최종 = (1단계 + 2단계) × (1 - 피해자 과실비율)
-호프만식: Σ 1/(1 + 0.05/12 × k), 라이프니츠식: Σ 1/(1 + 0.05/12)^k`}
-            </pre>
-            <p className="text-xs text-gray-500 leading-relaxed">
-              민법 제763조는 불법행위 손해배상에 민법 제393조·제396조 등을 준용합니다. 호프만식 240 상한, 생계비 3분의 1 공제, 가동연한은 각 판례·사실관계와 연결해 확인해야 하며 이 화면이 법원의 최종 산정을 대신하지 않습니다.
+            {result.lostIncomeAfterFault === 0 && (
+              <p className="text-sm mt-2 text-teal-800">{result.faultRate === 100 ? '피해자 과실이 100%라서 상계 후 금액이 0원입니다.' : '금액이 0원입니다. 일하지 못한 기간과 상실률, 과실비율을 확인하세요.'}</p>
+            )}
+            <h3 className="font-semibold text-slate-900 mt-6 mb-2">{methodLabels[method]} · 가동기간 {result.remainingMonths}개월</h3>
+            <dl className="rounded-xl border border-slate-200 divide-y divide-slate-200 text-sm text-slate-700">
+              <div className="p-4">
+                <dt>전혀 일하지 못한 {result.treatmentMonths}개월</dt>
+                <dd>{won(result.monthlyIncome)} × {result.treatmentCoefficient.toFixed(6)} ≈ <strong>{won(result.treatmentLossBeforeFault)}</strong></dd>
+              </div>
+              <div className="p-4">
+                <dt>이후 {result.residualDisabilityMonths}개월</dt>
+                <dd>{won(result.monthlyIncome)} × {result.disabilityRate}% × {result.residualDisabilityCoefficient.toFixed(6)} ≈ <strong>{won(result.disabilityLossBeforeFault)}</strong></dd>
+              </div>
+              <div className="p-4">
+                <dt>두 기간 합계에서 피해자 과실 {result.faultRate}% 차감</dt>
+                <dd>{won(result.lostIncomeBeforeFault)} − {won(result.lostIncomeBeforeFault - result.lostIncomeAfterFault)} = <strong>{won(result.lostIncomeAfterFault)}</strong></dd>
+              </div>
+            </dl>
+            <p className="mt-3 text-xs text-slate-600 leading-relaxed">
+              전체 계수 {result.totalCoefficient.toFixed(6)}에서 첫 기간의 계수를 빼면 이후 기간의 계수가 됩니다. 계수에 개월 수가 포함돼 있습니다.
+              계수는 화면에서만 반올림하고 각 기간의 손해와 과실 반영 후 금액은 원 미만을 버립니다.
             </p>
-          </div>
-        </div>
-      )}
-
-      <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-4">
-        <h2 className="text-sm font-semibold text-slate-900 mb-2">관련 계산기</h2>
-        <div className="flex flex-wrap gap-3 text-sm">
-          <Link className="text-teal-800 hover:underline" href="/tools/damages/damages-general">
-            확인된 재산상 손해와 과실비율
-          </Link>
-          <Link className="text-teal-800 hover:underline" href="/tools/damages/accident-settlement">
-            교통사고 책임보험 한도
-          </Link>
-          <Link className="text-teal-800 hover:underline" href="/tools/damages/medical-malpractice">
-            의료사고 재산상 손해
-          </Link>
-        </div>
+            <details className="text-sm mt-3 leading-relaxed text-slate-700">
+              <summary className="font-medium cursor-pointer">월별 현재가 계수 계산식</summary>
+              <p>사고 한 달 뒤를 첫 달로 보고 k번째 달의 값을 모두 더합니다. 월 할인율 r은 0.05 ÷ 12입니다.</p>
+              <p>호프만식은 1 ÷ (1 + r × k)를 더하고 240까지 반영합니다. 라이프니츠식은 1 ÷ (1 + r)ᵏ를 더합니다.</p>
+            </details>
+          </section>
+        )}
       </div>
-
-      {result !== null && (
-        <div className="mt-6">
-          <ActionInsight calculatorId="lost-income" amount={result.lostIncomeAfterFault} />
-        </div>
-      )}
+      {result && <ActionInsight calculatorId="lost-income" amount={result.lostIncomeAfterFault} />}
     </CalculatorLayout>
   );
 }

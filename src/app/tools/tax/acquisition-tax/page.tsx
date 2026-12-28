@@ -1,5 +1,6 @@
 'use client';
 
+import { calculateAcquisitionTax, type PropertyType, type HouseCount } from '@/lib/calc/acquisition-tax';
 import { useState } from 'react';
 import CalculatorLayout from '@/components/ui/CalculatorLayout';
 import { ActionInsight } from '@/components/ui/ActionInsight';
@@ -7,95 +8,6 @@ import { TOOLS, CATEGORIES } from '@/lib/tools-data';
 
 const tool = TOOLS.find(t => t.id === 'acquisition-tax')!;
 const category = CATEGORIES.find(c => c.id === 'tax')!;
-
-type PropertyType = 'house' | 'land' | 'building' | 'commercial';
-type HouseCount = '1' | '2' | '3plus';
-
-interface AcquisitionResult {
-  acquisitionPrice: number;
-  taxRate: number;
-  acquisitionTax: number;
-  ruralSpecialTax: number;
-  localEducationTax: number;
-  total: number;
-}
-
-function calculateAcquisitionTax(
-  price: number,
-  propertyType: PropertyType,
-  houseCount: HouseCount,
-  areaOver85: boolean,
-  adjustedArea: boolean,
-): AcquisitionResult {
-  let taxRate: number;
-
-  if (propertyType !== 'house') {
-    // Land, building, commercial: flat 4%
-    taxRate = 0.04;
-  } else {
-    // Housing
-    if (houseCount === '1') {
-      if (price <= 600_000_000) {
-        taxRate = 0.01;
-      } else if (price <= 900_000_000) {
-        // Linear interpolation 1%~3%
-        taxRate = 0.01 + (price - 600_000_000) / 300_000_000 * 0.02;
-        // Clamp
-        if (taxRate < 0.01) taxRate = 0.01;
-        if (taxRate > 0.03) taxRate = 0.03;
-      } else {
-        taxRate = 0.03;
-      }
-    } else if (houseCount === '2') {
-      if (adjustedArea) {
-        taxRate = 0.08;
-      } else {
-        // Non-adjusted: normal rate (same as 1-house, 지방세법 제11조 제1항 제7호의2)
-        if (price <= 600_000_000) {
-          taxRate = 0.01;
-        } else if (price <= 900_000_000) {
-          // Linear interpolation 1%~3% (동일 구간세율 적용)
-          taxRate = 0.01 + (price - 600_000_000) / 300_000_000 * 0.02;
-          if (taxRate < 0.01) taxRate = 0.01;
-          if (taxRate > 0.03) taxRate = 0.03;
-        } else {
-          taxRate = 0.03;
-        }
-      }
-    } else {
-      // 3+ houses
-      if (adjustedArea) {
-        taxRate = 0.12;
-      } else {
-        taxRate = 0.08;
-      }
-    }
-  }
-
-  const acquisitionTax = Math.floor(price * taxRate);
-
-  // Rural special tax: housing <= 85sqm exempt, else 10% of acquisition tax
-  let ruralSpecialTax = 0;
-  if (propertyType === 'house') {
-    if (areaOver85) {
-      ruralSpecialTax = Math.floor(acquisitionTax * 0.1);
-    }
-  } else {
-    ruralSpecialTax = Math.floor(acquisitionTax * 0.1);
-  }
-
-  // Local education tax: 20% of acquisition tax
-  const localEducationTax = Math.floor(acquisitionTax * 0.2);
-
-  return {
-    acquisitionPrice: price,
-    taxRate,
-    acquisitionTax,
-    ruralSpecialTax,
-    localEducationTax,
-    total: acquisitionTax + ruralSpecialTax + localEducationTax,
-  };
-}
 
 function formatNumber(n: number): string {
   return n.toLocaleString('ko-KR');
@@ -107,7 +19,7 @@ export default function AcquisitionTaxPage() {
   const [houseCount, setHouseCount] = useState<HouseCount>('1');
   const [areaOver85, setAreaOver85] = useState(false);
   const [adjustedArea, setAdjustedArea] = useState(false);
-  const [result, setResult] = useState<AcquisitionResult | null>(null);
+  const [result, setResult] = useState<ReturnType<typeof calculateAcquisitionTax> | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [warning, setWarning] = useState<string | null>(null);
 
@@ -133,7 +45,7 @@ export default function AcquisitionTaxPage() {
 
   const propertyTypes = [
     { value: 'house' as PropertyType, label: '주택' },
-    { value: 'land' as PropertyType, label: '토지' },
+    { value: 'land' as PropertyType, label: '토지(농지 제외)' },
     { value: 'building' as PropertyType, label: '건물' },
     { value: 'commercial' as PropertyType, label: '상가' },
   ];
@@ -141,7 +53,8 @@ export default function AcquisitionTaxPage() {
   const houseCounts = [
     { value: '1' as HouseCount, label: '1주택' },
     { value: '2' as HouseCount, label: '2주택' },
-    { value: '3plus' as HouseCount, label: '3주택 이상' },
+    { value: '3' as HouseCount, label: '3주택' },
+    { value: '4plus' as HouseCount, label: '4주택 이상' },
   ];
 
   return (
@@ -170,7 +83,7 @@ export default function AcquisitionTaxPage() {
           <label className="block text-sm text-slate-600 mb-2">부동산 유형</label>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
             {propertyTypes.map(opt => (
-              <button aria-label="Action button"
+              <button
                 key={opt.value}
                 onClick={() => setPropertyType(opt.value)}
                 className={`px-3 py-2 rounded-lg text-sm border transition-colors ${
@@ -188,10 +101,10 @@ export default function AcquisitionTaxPage() {
         {propertyType === 'house' && (
           <>
             <div className="mb-4">
-              <label className="block text-sm text-slate-600 mb-2">주택 보유 수</label>
+              <label className="block text-sm text-slate-600 mb-2">취득 후 주택 수</label>
               <div className="flex gap-2">
                 {houseCounts.map(opt => (
-                  <button aria-label="Action button"
+                  <button
                     key={opt.value}
                     onClick={() => setHouseCount(opt.value)}
                     className={`px-4 py-2 rounded-lg text-sm border transition-colors ${
@@ -214,7 +127,7 @@ export default function AcquisitionTaxPage() {
                   onChange={e => setAreaOver85(e.target.checked)}
                   className="accent-[#10b981]"
                 />
-                <span className="text-sm text-slate-600">85m2 초과</span>
+                <span className="text-sm text-slate-600">국민주택규모 초과 (일반적으로 전용 85㎡ 초과)</span>
               </label>
               <label className="flex items-center gap-2 cursor-pointer">
                 <input
@@ -231,7 +144,7 @@ export default function AcquisitionTaxPage() {
 
         {error && <p className="text-red-500 text-sm mb-3">{error}</p>}
         {warning && <p className="text-orange-500 text-sm mb-3">{warning}</p>}
-        <button aria-label="Action button"
+        <button
           onClick={handleCalculate}
           className="w-full py-3 rounded-lg font-semibold text-white transition-opacity hover:opacity-90"
           style={{ backgroundColor: category.color }}
@@ -252,7 +165,7 @@ export default function AcquisitionTaxPage() {
             </div>
             <div className="flex justify-between">
               <span className="text-sm text-slate-600">적용 세율</span>
-              <span className="text-slate-900">{(result.taxRate * 100).toFixed(1)}%</span>
+              <span className="text-slate-900">{(result.taxRate * 100).toFixed(2)}%</span>
             </div>
             <div className="flex justify-between">
               <span className="text-sm text-slate-600">취득세</span>
@@ -293,19 +206,19 @@ export default function AcquisitionTaxPage() {
           <div className="mb-4">
             <p className="text-sm text-slate-600 mb-2">계산식</p>
             <pre className="text-xs text-slate-600 bg-white p-3 rounded-lg whitespace-pre-wrap font-mono glassmorphism glass-panel">
-{`취득세 = ${formatNumber(result.acquisitionPrice)} × ${(result.taxRate * 100).toFixed(1)}% = ${formatNumber(result.acquisitionTax)}원
-농특세 = ${result.ruralSpecialTax > 0 ? `${formatNumber(result.acquisitionTax)} × 10% = ${formatNumber(result.ruralSpecialTax)}원` : '면제 (85m² 이하 주택)'}
-교육세 = ${formatNumber(result.acquisitionTax)} × 20% = ${formatNumber(result.localEducationTax)}원
+{`취득세 = ${formatNumber(result.acquisitionPrice)} × ${(result.taxRate * 100).toFixed(2)}% = ${formatNumber(result.acquisitionTax)}원
+농어촌특별세 = ${formatNumber(result.ruralSpecialTax)}원
+지방교육세 = ${formatNumber(result.localEducationTax)}원
 합계 = ${formatNumber(result.total)}원`}
             </pre>
           </div>
 
           <div className="pt-4 border-t border-slate-200">
             <p className="text-xs text-gray-500">
-              법적 근거: 지방세법 제11조, 농어촌특별세법 제5조, 지방교육세법 제5조
+              법적 근거: 지방세법 제11조, 농어촌특별세법 제5조, 지방세법 제151조
             </p>
             <p className="text-xs text-gray-500 mt-1">
-              1주택 6~9억: 보간세율 적용 | 2주택 조정지역 8% | 3주택+ 조정지역 12%
+              주택 일반세율은 6억~9억 원 사이에서 변합니다. 중과 적용 시 주택 수와 조정대상지역을 함께 확인하세요.
             </p>
           </div>
         </div>

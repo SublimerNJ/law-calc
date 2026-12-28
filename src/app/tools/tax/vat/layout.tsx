@@ -4,15 +4,14 @@ const BASE_URL = process.env.NEXT_PUBLIC_BASE_URL ?? 'https://law-calc.kr';
 const PATH = '/tools/tax/vat';
 
 export const metadata: Metadata = {
-  title: '부가가치세 계산기 - 무료 계산',
-  description: '부가가치세법에 따라 공급가액과 세액을 분리 계산하거나 역산합니다. 일반과세자(10%), 간이과세자 업종별 부가율, 영세율(0%) 적용 여부, 매입세액 공제를 통한 납부세액 산출을 지원합니다.',
-  keywords: ['부가가치세 계산', 'VAT 계산기', '공급가액 세금', '부가세 역산', '간이과세자 부가세', '매입세액 공제', '부가가치세법'],
+  title: "부가가치세 계산기",
+  description: "견적서에서 부가세가 포함된 합계와 공급가액을 구분해 입력하세요. 한 건의 영수증을 나누는 방식과 여러 건의 매출·매입을 합산하는 방식이 있습니다.",
   alternates: {
     canonical: `${BASE_URL}${PATH}`,
   },
   openGraph: {
-    title: '부가가치세 계산기 | law-calc.kr',
-    description: '부가가치세법에 따라 공급가액과 세액을 분리 계산하거나 역산합니다. 일반과세자(10%), 간이과세자 업종별 부가율, 영세율(0%) 적용 여부, 매입세액 공제를 통한 납부세액 산출을 지원합니다.',
+    title: "부가가치세 계산기",
+    description: "견적서에서 부가세가 포함된 합계와 공급가액을 구분해 입력하세요. 한 건의 영수증을 나누는 방식과 여러 건의 매출·매입을 합산하는 방식이 있습니다.",
     type: 'website',
     url: `${BASE_URL}${PATH}`,
     siteName: 'law-calc.kr',
@@ -20,8 +19,8 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: '부가가치세 계산기 | law-calc.kr',
-    description: '부가가치세법에 따라 공급가액과 세액을 분리 계산하거나 역산합니다. 일반과세자(10%), 간이과세자 업종별 부가율, 영세율(0%) 적용 여부, 매입세액 공제를 통한 납부세액 산출을 지원합니다.',
+    title: "부가가치세 계산기",
+    description: "견적서에서 부가세가 포함된 합계와 공급가액을 구분해 입력하세요. 한 건의 영수증을 나누는 방식과 여러 건의 매출·매입을 합산하는 방식이 있습니다.",
   },
   robots: {
     index: true,

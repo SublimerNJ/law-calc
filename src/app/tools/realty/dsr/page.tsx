@@ -3,7 +3,6 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import CalculatorLayout from '@/components/ui/CalculatorLayout';
-import { ActionInsight } from '@/components/ui/ActionInsight';
 import { TOOLS, CATEGORIES } from '@/lib/tools-data';
 
 const tool = TOOLS.find(t => t.id === 'dsr')!;
@@ -127,7 +126,7 @@ export default function DsrPage() {
 
         {error && <p className="text-red-500 text-sm mb-3">{error}</p>}
         {warning && <p className="text-orange-500 text-sm mb-3">{warning}</p>}
-        <button aria-label="Action button"
+        <button
           onClick={handleCalculate}
           className="w-full py-3 rounded-lg font-semibold text-white transition-opacity hover:opacity-90"
           style={{ backgroundColor: category.color }}
@@ -149,15 +148,15 @@ export default function DsrPage() {
 
           <div className="flex gap-3 mb-6">
             <div className={`flex-1 rounded-lg p-3 text-center ${result.bankOk ? 'bg-green-50 border border-green-300' : 'bg-red-50 border border-red-300'}`}>
-              <p className="text-xs text-slate-600 mb-1">은행권 (40%)</p>
+              <p className="text-xs text-slate-600 mb-1">비교 예시 (40%)</p>
               <p className={`text-sm font-semibold ${result.bankOk ? 'text-green-700' : 'text-red-600'}`}>
-                {result.bankOk ? '적합' : '초과'}
+                {result.bankOk ? '이내' : '초과'}
               </p>
             </div>
             <div className={`flex-1 rounded-lg p-3 text-center ${result.nonBankOk ? 'bg-green-50 border border-green-300' : 'bg-red-50 border border-red-300'}`}>
-              <p className="text-xs text-slate-600 mb-1">비은행권 (50%)</p>
+              <p className="text-xs text-slate-600 mb-1">비교 예시 (50%)</p>
               <p className={`text-sm font-semibold ${result.nonBankOk ? 'text-green-700' : 'text-red-600'}`}>
-                {result.nonBankOk ? '적합' : '초과'}
+                {result.nonBankOk ? '이내' : '초과'}
               </p>
             </div>
           </div>
@@ -174,23 +173,16 @@ export default function DsrPage() {
           </div>
 
           <div className="mb-4 p-4 rounded-lg bg-white glassmorphism glass-panel" style={{ borderTop: '2px solid #0f766e' }}>
-            <p className="text-xs text-slate-600 mb-1">추가 대출 가능 월 상환액 (은행권 40% 기준)</p>
+            <p className="text-xs text-slate-600 mb-1">소득의 40%를 가정한 월 상환 여유액</p>
             <p className="text-lg font-bold" style={{ color: category.color }}>
               {formatNumber(Math.max(0, Math.floor(result.annualIncome * 0.4 / 12 - result.annualRepayment / 12)))}원/월
             </p>
             <p className="text-xs text-gray-500 mt-1">
-              연소득의 40%까지 상환 가능 → 현재 상환액 차감 = 추가 가능분
+              연소득의 40%를 12로 나눈 뒤 현재 월 상환액을 뺀 값입니다.
             </p>
           </div>
 
-          <div className="mb-4 p-3 rounded-lg bg-amber-50 border border-amber-200">
-            <p className="text-xs font-semibold text-amber-700 mb-1">DSR 규제 적용 기준 안내</p>
-            <p className="text-xs text-amber-600">
-              • 총대출액 1억원 초과 차주에게 적용 (은행업감독규정 제26조의2)<br/>
-              • 스트레스 DSR 3단계(2024.9.1 시행): 주택담보대출에 가산금리 적용<br/>
-              • 실제 대출 가능 여부는 금융기관 개별 심사 기준에 따라 달라질 수 있음
-            </p>
-          </div>
+          <p className="mb-4 text-sm text-amber-800">입력한 월 상환액으로만 계산했습니다. 스트레스 금리와 대출별 인정 만기를 반영한 심사 결과와 다를 수 있습니다.</p>
 
           <div className="mb-4">
             <p className="text-sm text-slate-600 mb-2">계산식</p>
@@ -201,23 +193,11 @@ export default function DsrPage() {
 ────────────────────────────────
 DSR                ${result.dsr}%
 
-은행권 기준 (40%):  ${result.bankOk ? '적합' : '초과'}
-비은행권 기준 (50%): ${result.nonBankOk ? '적합' : '초과'}`}
+비교 예시 기준 (40%):  ${result.bankOk ? '이내' : '초과'}
+비교 예시 기준 (50%): ${result.nonBankOk ? '이내' : '초과'}`}
             </pre>
           </div>
 
-          <div className="mt-4 pt-4 border-t border-slate-200">
-            <p className="text-xs text-gray-500 mb-1">
-              법적 근거: 은행업감독규정 제26조의2(차주단위 DSR 관리기준), 금융위원회 고시
-            </p>
-            <p className="text-xs text-gray-400">
-              • 은행권 DSR 40%: 은행업감독규정 제26조의2 제1항 (총대출액 1억원 초과 차주)<br/>
-              • 비은행권 DSR 50%: 여신전문금융업감독규정 등 업권별 규정<br/>
-              • 스트레스 DSR: 2024.9.1 시행, 가산금리 적용 (금융위원회 고시 제2024-11호)
-            </p>
-          </div>
-
-          <ActionInsight calculatorId="dsr" amount={result.dsr} />
         </div>
       )}
 
@@ -226,9 +206,8 @@ DSR                ${result.dsr}%
         <div className="text-sm text-slate-600 space-y-2">
           <p><strong className="text-slate-900">DSR</strong>: 모든 대출의 원금 + 이자 상환액 합계 ÷ 연소득</p>
           <p><strong className="text-slate-900">DTI</strong>: 주담대 원리금 + 기타 대출 이자만 합계 ÷ 연소득</p>
-          <p className="text-xs text-gray-500 mt-2">DSR이 더 엄격한 기준입니다. 2024년부터 총대출 1억원 초과 시 DSR 규제가 우선 적용됩니다.</p>
         </div>
-        <Link aria-label="Navigation link" href="/tools/realty/dti" className="mt-3 inline-block text-sm font-medium hover:underline cursor-pointer focus:outline-none focus:ring-2 focus:ring-brand-primary focus:ring-offset-2 min-h-[44px] min-w-[44px]" style={{ color: category.color }}>
+        <Link href="/tools/realty/dti" className="mt-3 inline-block text-sm font-medium hover:underline cursor-pointer focus:outline-none focus:ring-2 focus:ring-brand-primary focus:ring-offset-2 min-h-[44px] min-w-[44px]" style={{ color: category.color }}>
           → DTI 계산기로 이동
         </Link>
       </div>

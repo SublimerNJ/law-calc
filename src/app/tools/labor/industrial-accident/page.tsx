@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { absenceBenefit2026, MAX_COMPENSATION_2026, MIN_COMPENSATION_2026 } from '@/lib/calc/labor-benefits';
 import CalculatorLayout from '@/components/ui/CalculatorLayout';
 import { ActionInsight } from '@/components/ui/ActionInsight';
 import { TOOLS, CATEGORIES } from '@/lib/tools-data';
@@ -23,19 +24,14 @@ const DISABILITY_PENSION_DAYS: Record<number, number> = {
   1: 329, 2: 291, 3: 257, 4: 224, 5: 193, 6: 164, 7: 138,
 };
 
-// 2026년 간병급여 (2026.1.1~2028.12.31 적용, 전문간병인 기준)
-// 상시간병: 53,060원/일, 수시간병: 35,370원/일
+// 2026년 전문간병인 기준
 const NURSING_DAILY = { fullTime: 53_060, partTime: 35_370 };
-
-// 휴업급여 최저보상기준: 최저임금 80% (2026년 최저임금 10,320원 × 0.8 × 8시간)
-// 산업재해보상보험법 제54조(최저·최고 보상기준)
-const MIN_WAGE_80_DAILY = 10_320 * 0.8 * 8; // = 66,048원
 
 type BenefitType = 'absence' | 'disability' | 'nursing';
 type PaymentType = 'lump' | 'pension';
 type NursingType = 'fullTime' | 'partTime';
 
-interface AbsenceResult { type: 'absence'; dailyBenefit: number; totalDays: number; total: number; minApplied: boolean }
+interface AbsenceResult { type: 'absence'; dailyBenefit: number; totalDays: number; total: number }
 interface DisabilityResult { type: 'disability'; grade: number; paymentType: PaymentType; dailyWage: number; days: number; total: number; monthlyPension?: number }
 interface NursingResult { type: 'nursing'; nursingType: NursingType; dailyAmount: number; totalDays: number; total: number }
 type Result = AbsenceResult | DisabilityResult | NursingResult;
@@ -60,40 +56,40 @@ export default function IndustrialAccidentPage() {
   const handleCalculate = () => {
     setError(null);
     setWarning(null);
+    setResult(null);
 
     if (benefitType === 'absence') {
       const wage = parseInt(dailyWage.replace(/,/g, ''), 10);
       const days = parseInt(absenceDays.replace(/,/g, ''), 10);
-      if (!wage || wage <= 0) {
+      if (!Number.isSafeInteger(wage) || wage <= 0) {
         setError('평균임금(원/일)을 입력해주세요.');
         setResult(null);
         return;
       }
-      if (!days || days <= 0) {
-        setError('요양일수를 입력해주세요.');
+      if (!Number.isSafeInteger(days) || days <= 0 || days > 1_000_000) {
+        setError('요양으로 취업하지 못한 전체 일수를 입력해주세요.');
         setResult(null);
         return;
       }
-      if (wage > 500_000) {
-        setWarning('1일 평균임금이 50만원을 초과합니다. 입력값을 확인해주세요.');
+      const benefit = absenceBenefit2026(wage, days);
+      if (!benefit) {
+        setError('일 평균임금의 70%가 2026년 최저 보상기준의 80% 이하입니다. 저소득 근로자 특례에 해당하므로 제54조에 따른 지급액을 근로복지공단에 확인하세요.');
+        return;
       }
-      if (days > 1095) {
-        setWarning((prev) => (prev ? prev + ' ' : '') + '요양일수가 3년(1,095일)을 초과합니다. 확인해주세요.');
+      if (wage > MAX_COMPENSATION_2026 && days > 3) {
+        setWarning('2026년 최고 보상기준 금액 268,299원으로 평균임금을 제한했습니다.');
       }
-      const benefit70 = Math.floor(wage * 0.7);
-      const minDaily = Math.floor(MIN_WAGE_80_DAILY);
-      const dailyBenefit = Math.max(benefit70, minDaily);
-      const minApplied = benefit70 < minDaily;
-      setResult({ type: 'absence', dailyBenefit, totalDays: days, total: dailyBenefit * days, minApplied });
+      setResult({ type: 'absence', totalDays: days, ...benefit });
     } else if (benefitType === 'disability') {
       const wage = parseInt(disabilityDailyWage.replace(/,/g, ''), 10);
-      if (!wage || wage <= 0) {
+      if (!Number.isSafeInteger(wage) || wage <= 0) {
         setError('평균임금(원/일)을 입력해주세요.');
         setResult(null);
         return;
       }
-      if (wage > 500_000) {
-        setWarning('1일 평균임금이 50만원을 초과합니다. 확인해주세요.');
+      if (wage < MIN_COMPENSATION_2026 || wage > MAX_COMPENSATION_2026) {
+        setError('2026년 일반 보상기준 범위(82,560~268,299원) 밖의 입력입니다. 근로복지공단의 급여 산정용 평균임금을 확인하세요.');
+        return;
       }
       if (paymentType === 'pension' && disabilityGrade > 7) {
         setError('연금은 1~7급에만 적용됩니다.');
@@ -110,7 +106,7 @@ export default function IndustrialAccidentPage() {
       }
     } else {
       const days = parseInt(nursingDays.replace(/,/g, ''), 10);
-      if (!days || days <= 0) {
+      if (!Number.isSafeInteger(days) || days <= 0 || days > 1_000_000) {
         setError('간병일수를 입력해주세요.');
         setResult(null);
         return;
@@ -124,7 +120,7 @@ export default function IndustrialAccidentPage() {
   };
 
   const handleNumberChange = (setter: (v: string) => void) => (e: React.ChangeEvent<HTMLInputElement>) => {
-    setter(e.target.value.replace(/[^0-9]/g, ''));
+    if (/^[0-9,]*$/.test(e.target.value)) setter(e.target.value.replaceAll(',', ''));
   };
 
   const tabClass = (active: boolean) =>
@@ -141,17 +137,18 @@ export default function IndustrialAccidentPage() {
 
   return (
     <CalculatorLayout tool={tool} category={category}>
-      <div className="premium-card p-6 mb-4">
-        <h2 className="text-lg font-semibold text-slate-900 mb-4">급여 유형 선택</h2>
+      <div className="premium-card p-6 mb-4" onChange={() => { setResult(null); setWarning(null); setError(null); }}>
+        <h2 className="text-lg font-semibold text-slate-900 mb-4">2026년 산재보험급여 유형 선택</h2>
+        <p className="mb-4 text-sm text-zinc-600">일반 근로자 기준으로 고령자 감액, 재요양, 부분휴업, 해외 거주 외국인 특례는 반영하지 않습니다. 휴업급여는 취업하지 못한 기간 전체를 입력하세요.</p>
 
         <div className="flex gap-2 mb-6">
-          <button aria-label="Action button" onClick={() => handleTabChange('absence')} className={tabClass(benefitType === 'absence')}>
+          <button onClick={() => handleTabChange('absence')} className={tabClass(benefitType === 'absence')}>
             휴업급여
           </button>
-          <button aria-label="Action button" onClick={() => handleTabChange('disability')} className={tabClass(benefitType === 'disability')}>
+          <button onClick={() => handleTabChange('disability')} className={tabClass(benefitType === 'disability')}>
             장해급여
           </button>
-          <button aria-label="Action button" onClick={() => handleTabChange('nursing')} className={tabClass(benefitType === 'nursing')}>
+          <button onClick={() => handleTabChange('nursing')} className={tabClass(benefitType === 'nursing')}>
             간병급여
           </button>
         </div>
@@ -159,9 +156,10 @@ export default function IndustrialAccidentPage() {
         {benefitType === 'absence' && (
           <>
             <div className="mb-4">
-              <label className="block text-sm text-slate-600 mb-2">평균임금 (원/일) *</label>
+              <label htmlFor="dailyWage" className="block text-sm text-slate-600 mb-2">평균임금 (원/일) *</label>
               <input
                 type="text" inputMode="numeric"
+                id="dailyWage"
                 value={dailyWage ? parseInt(dailyWage).toLocaleString('ko-KR') : ''}
                 onChange={handleNumberChange(setDailyWage)}
                 placeholder="예: 100,000"
@@ -169,9 +167,10 @@ export default function IndustrialAccidentPage() {
               />
             </div>
             <div className="mb-6">
-              <label className="block text-sm text-slate-600 mb-2">요양일수 (일) *</label>
+              <label htmlFor="absenceDays" className="block text-sm text-slate-600 mb-2">요양으로 취업하지 못한 전체 일수 (일) *</label>
               <input
                 type="text" inputMode="numeric"
+                id="absenceDays"
                 value={absenceDays}
                 onChange={handleNumberChange(setAbsenceDays)}
                 placeholder="예: 30"
@@ -184,9 +183,10 @@ export default function IndustrialAccidentPage() {
         {benefitType === 'disability' && (
           <>
             <div className="mb-4">
-              <label className="block text-sm text-slate-600 mb-2">평균임금 (원/일) *</label>
+              <label htmlFor="disabilityDailyWage" className="block text-sm text-slate-600 mb-2">평균임금 (원/일) *</label>
               <input
                 type="text" inputMode="numeric"
+                id="disabilityDailyWage"
                 value={disabilityDailyWage ? parseInt(disabilityDailyWage).toLocaleString('ko-KR') : ''}
                 onChange={handleNumberChange(setDisabilityDailyWage)}
                 placeholder="예: 100,000"
@@ -194,23 +194,30 @@ export default function IndustrialAccidentPage() {
               />
             </div>
             <div className="mb-4">
-              <label className="block text-sm text-slate-600 mb-2">장해등급</label>
+              <label htmlFor="disabilityGrade" className="block text-sm text-slate-600 mb-2">장해등급</label>
               <select
+                id="disabilityGrade"
                 value={disabilityGrade}
-                onChange={e => setDisabilityGrade(parseInt(e.target.value))}
+                onChange={e => {
+                  const grade = Number(e.target.value);
+                  setDisabilityGrade(grade);
+                  if (grade <= 3) setPaymentType('pension');
+                  if (grade > 7) setPaymentType('lump');
+                }}
                 className="w-full bg-white border border-slate-200 rounded-lg px-4 py-3 text-slate-900 focus:border-teal-700 focus:outline-none glassmorphism glass-panel"
               >
                 {Array.from({ length: 14 }, (_, i) => i + 1).map(g => (
-                  <option key={g} value={g}>{g}급 ({DISABILITY_LUMP_DAYS[g]}일)</option>
+                  <option key={g} value={g}>{g}급</option>
                 ))}
               </select>
             </div>
             <div className="mb-6">
               <label className="block text-sm text-slate-600 mb-2">지급방식</label>
               <div className="flex gap-2">
-                <button aria-label="Action button" onClick={() => setPaymentType('lump')} className={tabClass(paymentType === 'lump')}>일시금</button>
-                <button aria-label="Action button"
-                  onClick={() => { if (disabilityGrade <= 7) setPaymentType('pension'); }}
+                <button disabled={disabilityGrade <= 3} onClick={() => { setPaymentType('lump'); setResult(null); }} className={tabClass(paymentType === 'lump') + ' disabled:opacity-40'}>일시금 (4~14급)</button>
+                <button
+                  disabled={disabilityGrade > 7}
+                  onClick={() => { setPaymentType('pension'); setResult(null); }}
                   className={`${tabClass(paymentType === 'pension')} ${disabilityGrade > 7 ? 'opacity-40 cursor-not-allowed' : ''}`}
                 >
                   연금 (1~7급)
@@ -223,16 +230,17 @@ export default function IndustrialAccidentPage() {
         {benefitType === 'nursing' && (
           <>
             <div className="mb-4">
-              <label className="block text-sm text-slate-600 mb-2">간병유형</label>
+              <label className="block text-sm text-slate-600 mb-2">치유 후 전문간병인 간병유형</label>
               <div className="flex gap-2">
-                <button aria-label="Action button" onClick={() => setNursingType('fullTime')} className={tabClass(nursingType === 'fullTime')}>상시간병</button>
-                <button aria-label="Action button" onClick={() => setNursingType('partTime')} className={tabClass(nursingType === 'partTime')}>수시간병</button>
+                <button onClick={() => { setNursingType('fullTime'); setResult(null); }} className={tabClass(nursingType === 'fullTime')}>상시간병</button>
+                <button onClick={() => { setNursingType('partTime'); setResult(null); }} className={tabClass(nursingType === 'partTime')}>수시간병</button>
               </div>
             </div>
             <div className="mb-6">
-              <label className="block text-sm text-slate-600 mb-2">간병일수 (일) *</label>
+              <label htmlFor="nursingDays" className="block text-sm text-slate-600 mb-2">간병일수 (일) *</label>
               <input
                 type="text" inputMode="numeric"
+                id="nursingDays"
                 value={nursingDays}
                 onChange={handleNumberChange(setNursingDays)}
                 placeholder="예: 30"
@@ -242,10 +250,10 @@ export default function IndustrialAccidentPage() {
           </>
         )}
 
-        {error && <p className="text-red-500 text-sm mb-3">{error}</p>}
-        {warning && <p className="text-orange-500 text-sm mb-3">{warning}</p>}
+        {error && <p className="text-red-700 text-sm mb-3">{error}</p>}
+        {warning && <p className="text-orange-800 text-sm mb-3">{warning}</p>}
 
-        <button aria-label="Action button"
+        <button
           onClick={handleCalculate}
           className="w-full bg-teal-700 hover:bg-teal-900 text-white font-semibold py-3 rounded-lg transition-colors"
         >
@@ -261,19 +269,19 @@ export default function IndustrialAccidentPage() {
             <>
               <div className="bg-white rounded-xl p-5 mb-4 text-center glassmorphism glass-panel">
                 <p className="text-sm text-slate-600 mb-1">총 휴업급여</p>
-                <p className="text-3xl font-bold text-[#f59e0b]">{formatNumber(result.total)}원</p>
+                <p className="text-3xl font-bold text-teal-800">{formatNumber(result.total)}원</p>
               </div>
               <div className="space-y-3">
                 <div className="flex justify-between text-sm">
-                  <span className="text-slate-600">1일 휴업급여 (평균임금 70%)</span>
+                  <span className="text-slate-600">1일 휴업급여</span>
                   <span className="text-slate-900">{formatNumber(result.dailyBenefit)}원</span>
                 </div>
                 <div className="flex justify-between text-sm">
-                  <span className="text-slate-600">요양일수</span>
+                  <span className="text-slate-600">요양으로 취업하지 못한 전체 일수</span>
                   <span className="text-slate-900">{formatNumber(result.totalDays)}일</span>
                 </div>
-                {result.minApplied && (
-                  <p className="text-xs text-yellow-500">* 최저보상기준(최저임금 80%) 적용</p>
+                {result.totalDays <= 3 && (
+                  <p className="text-sm text-zinc-700">취업하지 못한 기간이 총 3일 이내라 휴업급여가 발생하지 않습니다.</p>
                 )}
               </div>
             </>
@@ -285,7 +293,7 @@ export default function IndustrialAccidentPage() {
                 <p className="text-sm text-slate-600 mb-1">
                   {result.paymentType === 'lump' ? '장해급여 일시금' : '장해급여 연금 (연간)'}
                 </p>
-                <p className="text-3xl font-bold text-[#f59e0b]">
+                <p className="text-3xl font-bold text-teal-800">
                   {result.paymentType === 'lump' ? `${formatNumber(result.total)}원` : `${formatNumber(result.total)}원/년`}
                 </p>
               </div>
@@ -316,7 +324,7 @@ export default function IndustrialAccidentPage() {
             <>
               <div className="bg-white rounded-xl p-5 mb-4 text-center glassmorphism glass-panel">
                 <p className="text-sm text-slate-600 mb-1">총 간병급여</p>
-                <p className="text-3xl font-bold text-[#f59e0b]">{formatNumber(result.total)}원</p>
+                <p className="text-3xl font-bold text-teal-800">{formatNumber(result.total)}원</p>
               </div>
               <div className="space-y-3">
                 <div className="flex justify-between text-sm">
@@ -339,9 +347,7 @@ export default function IndustrialAccidentPage() {
             <p className="text-xs font-semibold text-slate-600 mb-1">계산식</p>
             {result.type === 'absence' && (
               <pre className="text-xs font-mono text-slate-600 bg-white rounded p-2 mb-3 whitespace-pre-wrap glassmorphism glass-panel">
-{`평균임금 × 70% = 1일 휴업급여
-(최저임금 80% 미만 시 최저임금 80% 적용)
-1일 휴업급여 × 요양일수 = 총 휴업급여`}
+취업하지 못한 전체 기간이 4일 이상이면 평균임금 × 70% × 전체 일수로 계산합니다. 합계는 원 단위로 반올림합니다.
               </pre>
             )}
             {result.type === 'disability' && (
@@ -352,7 +358,7 @@ export default function IndustrialAccidentPage() {
             )}
             {result.type === 'nursing' && (
               <pre className="text-xs font-mono text-slate-600 bg-white rounded p-2 mb-3 whitespace-pre-wrap glassmorphism glass-panel">
-{`정액 간병급여(상시: 53,060원 / 수시: 35,370원) × 간병일수 (2026.1.1~2028.12.31 적용)`}
+{`전문간병인 1일 급여(상시 53,060원 / 수시 35,370원) × 실제 간병일수`}
               </pre>
             )}
             <p className="text-xs text-slate-600 leading-relaxed">
@@ -362,31 +368,6 @@ export default function IndustrialAccidentPage() {
               * 실제 급여액은 근로복지공단 심사에 따라 달라질 수 있습니다.
             </p>
           </div>
-        </div>
-      )}
-
-      {result !== null && (
-        <div className="premium-card p-6">
-          <h2 className="text-lg font-semibold text-slate-900 mb-4">산재보험 신청 방법</h2>
-          <div className="space-y-3">
-            {[
-              { step: '1', title: '신청 방법', desc: '사업장 소재지 근로복지공단 지사 방문 또는 온라인 신청' },
-              { step: '2', title: '필요서류', desc: '요양급여신청서, 진단서, 근로계약서' },
-              { step: '3', title: '처리기간', desc: '접수 후 14일 이내 (복잡 사안 30일)' },
-              { step: '4', title: '문의', desc: '근로복지공단 (1588-0075)' },
-            ].map(item => (
-              <div key={item.step} className="flex gap-3 items-start">
-                <span className="flex-shrink-0 w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold" style={{ backgroundColor: category.color, color: '#fff' }}>
-                  {item.step}
-                </span>
-                <div>
-                  <p className="text-sm font-semibold text-slate-600">{item.title}</p>
-                  <p className="text-xs text-gray-500">{item.desc}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-          <p className="text-xs text-gray-500 mt-4">온라인 신청: 근로복지공단 (www.comwel.or.kr)</p>
         </div>
       )}
 

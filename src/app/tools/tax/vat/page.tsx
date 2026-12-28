@@ -82,7 +82,7 @@ export default function VatPage() {
         setWarning('입력 금액이 500억원을 초과합니다. 입력값을 확인해주세요.');
       }
 
-      const supplyBase = Math.floor(total / 1.1);
+      const supplyBase = Math.floor(total * 10 / 11);
       const supplyVat = total - supplyBase;
 
       setResult({
@@ -173,7 +173,7 @@ export default function VatPage() {
         {error && <p className="text-red-500 text-sm mb-3">{error}</p>}
         {warning && <p className="text-orange-500 text-sm mb-3">{warning}</p>}
 
-        <button aria-label="Action button"
+        <button
           onClick={handleCalculate}
           className="w-full py-3 rounded-lg font-semibold text-white transition-opacity hover:opacity-90"
           style={{ backgroundColor: category.color }}

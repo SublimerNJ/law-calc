@@ -94,7 +94,7 @@ export default function AnnualLeavePayPage() {
             className="w-full bg-white border border-slate-200 rounded-lg px-4 py-3 text-slate-900 focus:border-teal-700 focus:outline-none glassmorphism glass-panel"
           />
           <p className="text-xs text-gray-500 mt-1">
-            연차 일수 기준 (근로기준법 제60조): 1년 미만 월 개근 시 1일(최대 11일), 1년 이상 80% 출근 시 15일, 3년 이상 매 2년마다 1일 추가(최대 25일)
+            휴가대장에서 이미 사용하거나 정산한 날을 뺀 일수를 입력하세요. 정확히 1년 만에 계약이 끝나면 통상 15일이 추가되지 않습니다.
           </p>
         </div>
 
@@ -136,7 +136,7 @@ export default function AnnualLeavePayPage() {
         {error && <p className="text-red-500 text-sm mb-3">{error}</p>}
         {warning && <p className="text-orange-500 text-sm mb-3">{warning}</p>}
 
-        <button aria-label="Action button"
+        <button
           onClick={handleCalculate}
           className="w-full py-3 rounded-lg font-semibold text-white transition-opacity hover:opacity-90"
           style={{ backgroundColor: category.color }}
@@ -197,7 +197,7 @@ export default function AnnualLeavePayPage() {
 
           <div className="mt-4 pt-4 border-t border-slate-200">
             <p className="text-xs text-gray-500">
-              법적 근거: 근로기준법 제60조(연차 유급휴가) - 사용자는 근로자의 미사용 연차휴가에 대하여 통상임금을 지급하여야 합니다. 단, 제61조(연차휴가의 사용 촉진)에 따라 사용자가 적법한 사용촉진 조치를 취한 경우에는 미사용 수당 지급 의무가 면제될 수 있습니다.
+              이 결과는 통상임금을 기준으로 합니다. 취업규칙 등에서 평균임금을 정했거나 적법한 연차 사용 촉진 절차를 거친 경우 정산액이 달라질 수 있습니다.
             </p>
           </div>
           <ActionInsight calculatorId="annual-leave-pay" amount={result.totalPay} />

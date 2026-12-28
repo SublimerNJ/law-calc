@@ -25,7 +25,7 @@ function formatNumber(n: number): string {
 const CHILD_COUNT_LABELS: Record<ChildCount, string> = {
   '1': '1명',
   '2': '2명',
-  '3': '3명 이상',
+  '3': '3명',
 };
 
 export default function ChildSupportPage() {
@@ -39,7 +39,9 @@ export default function ChildSupportPage() {
 
   const handleNumberInput = (setter: (v: string) => void) =>
     (e: React.ChangeEvent<HTMLInputElement>) => {
-      setter(e.target.value.replace(/[^0-9]/g, ''));
+      const raw = e.target.value.replace(/,/g, '');
+      if (/^\d*$/.test(raw) && Number.isSafeInteger(Number(raw))) setter(raw);
+      else { e.stopPropagation(); setResult(null); setError('월소득은 만 원 단위 정수로 입력하세요.'); }
     };
 
   const handleCalculate = () => {
@@ -47,8 +49,8 @@ export default function ChildSupportPage() {
     setWarning('');
 
     // INPUT-02: 소득 필드 빈값 체크
-    if (custodialIncome === '' && noncustodialIncome === '') {
-      setError('소득 정보를 입력해주세요.');
+    if (custodialIncome === '' || noncustodialIncome === '') {
+      setError('두 사람의 소득을 모두 입력하세요. 소득이 없으면 0을 적으세요.');
       setResult(null);
       return;
     }
@@ -71,7 +73,7 @@ export default function ChildSupportPage() {
 
     // INPUT-03: 합산 소득 3,000만원 초과 경고
     const combinedIncome = ci + ni;
-    if (combinedIncome > 30_000) {
+    if (combinedIncome > 3_000) {
       setWarning('소득 합산이 3,000만원을 초과합니다. 입력 단위(만원)를 확인해주세요.');
     }
 
@@ -85,13 +87,14 @@ export default function ChildSupportPage() {
 
   return (
     <CalculatorLayout tool={tool} category={category}>
-      <div className="premium-card p-6 mb-4">
+      <div className="premium-card p-6 mb-4" onChange={() => { setResult(null); setError(''); setWarning(''); }}>
         <h2 className="text-lg font-semibold text-slate-900 mb-4">계산 정보 입력</h2>
 
         {/* FLOW-03: 자녀 수 필수 표시 */}
         <div className="mb-4">
-          <label className="block text-sm text-slate-600 mb-2">자녀 수 <span className="text-red-500">*</span></label>
+          <label htmlFor="child-support-1" className="block text-sm text-slate-600 mb-2">자녀 수 <span className="text-red-500">*</span></label>
           <select
+              id="child-support-1"
             value={childCount}
             onChange={e => setChildCount(e.target.value as ChildCount)}
             className="w-full bg-white border border-slate-200 rounded-lg px-4 py-3 text-slate-900 focus:border-teal-700 focus:outline-none glassmorphism glass-panel"
@@ -104,8 +107,9 @@ export default function ChildSupportPage() {
 
         {/* FLOW-03: 소득 필수 표시 + INPUT-04: 숫자만 허용 */}
         <div className="mb-4">
-          <label className="block text-sm text-slate-600 mb-2">양육자 월 소득 (만원) <span className="text-red-500">*</span></label>
+          <label htmlFor="child-support-2" className="block text-sm text-slate-600 mb-2">양육자 월 소득 (만원) <span className="text-red-500">*</span></label>
           <input
+              id="child-support-2"
             type="text"
             inputMode="numeric"
             value={custodialIncome}
@@ -116,8 +120,9 @@ export default function ChildSupportPage() {
         </div>
 
         <div className="mb-4">
-          <label className="block text-sm text-slate-600 mb-2">비양육자 월 소득 (만원) <span className="text-red-500">*</span></label>
+          <label htmlFor="child-support-3" className="block text-sm text-slate-600 mb-2">비양육자 월 소득 (만원) <span className="text-red-500">*</span></label>
           <input
+              id="child-support-3"
             type="text"
             inputMode="numeric"
             value={noncustodialIncome}
@@ -147,10 +152,10 @@ export default function ChildSupportPage() {
         </div>
 
         {/* 에러/경고 표시 (버튼 위) */}
-        {error && <p className="text-red-500 text-sm mb-3">{error}</p>}
+        {error && <p role="alert" className="text-red-700 text-sm mb-3">{error}</p>}
         {warning && <p className="text-orange-500 text-sm mb-3">{warning}</p>}
 
-        <button aria-label="Action button"
+        <button
           onClick={handleCalculate}
           className="w-full py-3 rounded-lg font-semibold text-white transition-opacity hover:opacity-90"
           style={{ backgroundColor: category.color }}
@@ -244,7 +249,7 @@ export default function ChildSupportPage() {
       )}
 
       {result !== null && (
-        <ActionInsight calculatorId="child-support" amount={result.monthlyTotal} />
+        <ActionInsight calculatorId="child-support" amount={result.noncustodialPayment} />
       )}
 
       <div className="premium-card p-6">

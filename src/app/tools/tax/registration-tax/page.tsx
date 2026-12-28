@@ -255,7 +255,6 @@ export default function RegistrationTaxPage() {
         {warning && <p className="text-orange-600 text-sm mb-3">{warning}</p>}
         <button
           type="button"
-          aria-label="Action button"
           onClick={handleCalculate}
           className="w-full py-3 rounded-lg font-semibold text-white transition-opacity hover:opacity-90"
           style={{ backgroundColor: category.color }}

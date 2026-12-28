@@ -4,28 +4,10 @@ import { useState } from 'react';
 import CalculatorLayout from '@/components/ui/CalculatorLayout';
 import { ActionInsight } from '@/components/ui/ActionInsight';
 import { TOOLS, CATEGORIES } from '@/lib/tools-data';
+import { calculateDivision, type DivisionResult } from '@/lib/calc/property-division';
 
 const tool = TOOLS.find(t => t.id === 'property-division')!;
 const category = CATEGORIES.find(c => c.id === 'family')!;
-
-interface DivisionResult {
-  claimantShare: number;
-  paymentFromOpponent: number;
-  totalAssets: number;
-  contributionRate: number;
-}
-
-function calculateDivision(
-  totalAssets: number,
-  claimantAssets: number,
-  opponentAssets: number,
-  contributionRate: number,
-): DivisionResult {
-  const claimantShare = Math.floor(totalAssets * (contributionRate / 100));
-  const paymentFromOpponent = Math.max(0, claimantShare - claimantAssets);
-
-  return { claimantShare, paymentFromOpponent, totalAssets, contributionRate };
-}
 
 function formatNumber(n: number): string {
   return n.toLocaleString('ko-KR');
@@ -48,8 +30,9 @@ export default function PropertyDivisionPage() {
   const handleNumberInput = (
     setter: (v: string) => void,
   ) => (e: React.ChangeEvent<HTMLInputElement>) => {
-    const raw = e.target.value.replace(/[^0-9]/g, '');
-    setter(raw);
+    const raw = e.target.value.replace(/,/g, '');
+    if (/^\d*$/.test(raw)) setter(raw);
+    else { e.stopPropagation(); setResult(null); setError('순재산은 0원 이상 정수로 입력하세요.'); }
   };
 
   const getDisplayValue = (raw: string): string => {
@@ -80,8 +63,8 @@ export default function PropertyDivisionPage() {
     }
 
     // INPUT-02: 기여율 범위 에러
-    if (isNaN(contribRate) || contribRate < 20 || contribRate > 80) {
-      setError('기여율은 20~80% 범위에서 입력해주세요.');
+    if (isNaN(contribRate) || contribRate < 0 || contribRate > 100) {
+      setError('기여율은 0~100% 범위에서 입력해주세요.');
       setResult(null);
       return;
     }
@@ -96,18 +79,24 @@ export default function PropertyDivisionPage() {
       ? parseKoreanNumber(opponentAssets)
       : total - claimant;
 
-    setResult(calculateDivision(total, claimant, opponent, contribRate));
+    if (!Number.isSafeInteger(total * 100) || claimant > total || claimant + opponent !== total) {
+      setError('재산 총액과 양쪽 명의 재산의 합계를 확인하세요. 금액은 원 단위로 입력하세요.');
+      setResult(null);
+      return;
+    }
+    setResult(calculateDivision(total, claimant, contribRate));
   };
 
   return (
     <CalculatorLayout tool={tool} category={category}>
-      <div className="premium-card p-6 mb-4">
+      <div className="premium-card p-6 mb-4" onChange={() => { setResult(null); setError(''); setWarning(''); }}>
         <h2 className="text-lg font-semibold text-slate-900 mb-4">계산 정보 입력</h2>
 
         {/* FLOW-03: 필수 표시 */}
         <div className="mb-4">
-          <label className="block text-sm text-slate-600 mb-2">혼인 중 형성된 총 재산 (원) <span className="text-red-500">*</span></label>
+          <label htmlFor="property-division-1" className="block text-sm text-slate-600 mb-2">분할 대상으로 정한 순재산 총액 (원) <span className="text-red-500">*</span></label>
           <input
+              id="property-division-1"
             type="text"
             inputMode="numeric"
             value={getDisplayValue(totalAssets)}
@@ -123,8 +112,9 @@ export default function PropertyDivisionPage() {
         </div>
 
         <div className="mb-4">
-          <label className="block text-sm text-slate-600 mb-2">청구인 명의 재산 (원)</label>
+          <label htmlFor="property-division-2" className="block text-sm text-slate-600 mb-2">청구인 명의 순재산 (원)</label>
           <input
+              id="property-division-2"
             type="text"
             inputMode="numeric"
             value={getDisplayValue(claimantAssets)}
@@ -135,8 +125,9 @@ export default function PropertyDivisionPage() {
         </div>
 
         <div className="mb-4">
-          <label className="block text-sm text-slate-600 mb-2">상대방 명의 재산 (원)</label>
+          <label htmlFor="property-division-3" className="block text-sm text-slate-600 mb-2">상대방 명의 순재산 (원)</label>
           <input
+              id="property-division-3"
             type="text"
             inputMode="numeric"
             value={getDisplayValue(opponentAssets)}
@@ -148,29 +139,23 @@ export default function PropertyDivisionPage() {
 
         {/* FLOW-03: 기여율 필수 표시 */}
         <div className="mb-4">
-          <label className="block text-sm text-slate-600 mb-2">청구인 기여도 (%) <span className="text-red-500">*</span></label>
+          <label htmlFor="property-division-4" className="block text-sm text-slate-600 mb-2">청구인 기여도 (%) <span className="text-red-500">*</span></label>
           <input
+              id="property-division-4"
             type="text"
             inputMode="numeric"
             value={contribution}
-            onChange={e => setContribution(e.target.value.replace(/[^0-9]/g, ''))}
-            placeholder="20~80"
+            onChange={e => { if (/^\d*$/.test(e.target.value)) setContribution(e.target.value); }}
+            placeholder="0~100"
             className="w-full bg-white border border-slate-200 rounded-lg px-4 py-3 text-slate-900 focus:border-teal-700 focus:outline-none glassmorphism glass-panel"
           />
-          <div className="mt-2 p-3 rounded-lg bg-white border border-slate-200 glassmorphism glass-panel">
-            <p className="text-xs text-slate-600 mb-1">기여도 참고 (판례 기준)</p>
-            <ul className="text-xs text-gray-500 space-y-0.5">
-              <li>맞벌이 부부: 보통 <strong className="text-slate-600">50%</strong></li>
-              <li>외벌이 (가사전담 배우자): 보통 <strong className="text-slate-600">30~40%</strong></li>
-              <li>고소득 전문직 배우자: <strong className="text-slate-600">40~50%</strong></li>
-              <li>혼인기간 20년+: 기여도 상향 경향</li>
-            </ul>
-          </div>
+          <p className="mt-2 text-xs text-slate-600">기여도는 비교를 위한 가정입니다. 직업이나 혼인기간으로 법원의 판단을 예측하지 않습니다.</p>
         </div>
 
         <div className="mb-6">
-          <label className="block text-sm text-slate-600 mb-2">혼인기간 (년)</label>
+          <label htmlFor="property-division-5" className="block text-sm text-slate-600 mb-2">혼인기간 (년)</label>
           <input
+              id="property-division-5"
             type="text"
             inputMode="numeric"
             value={marriageYears}
@@ -178,14 +163,14 @@ export default function PropertyDivisionPage() {
             placeholder="예: 15"
             className="w-full bg-white border border-slate-200 rounded-lg px-4 py-3 text-slate-900 focus:border-teal-700 focus:outline-none glassmorphism glass-panel"
           />
-          <p className="text-xs text-gray-500 mt-1">참고 정보 (법원 판단에 영향)</p>
+          <p className="text-xs text-gray-500 mt-1">기록용이며 기여도 계산에는 사용하지 않습니다.</p>
         </div>
 
         {/* 에러/경고 표시 (버튼 위) */}
-        {error && <p className="text-red-500 text-sm mb-3">{error}</p>}
+        {error && <p role="alert" className="text-red-700 text-sm mb-3">{error}</p>}
         {warning && <p className="text-orange-500 text-sm mb-3">{warning}</p>}
 
-        <button aria-label="Action button"
+        <button
           onClick={handleCalculate}
           className="w-full py-3 rounded-lg font-semibold text-white transition-opacity hover:opacity-90"
           style={{ backgroundColor: category.color }}
@@ -210,7 +195,7 @@ export default function PropertyDivisionPage() {
           </div>
 
           <div className="mb-4">
-            <p className="text-sm text-slate-600 mb-1">상대방 지급액</p>
+            <p className="text-sm text-slate-600 mb-1">상대방에게서 추가로 받을 금액</p>
             {result.paymentFromOpponent === 0 ? (
               <p className="text-sm text-slate-500">상대방으로부터 받을 금액이 없습니다.</p>
             ) : (
@@ -239,8 +224,8 @@ export default function PropertyDivisionPage() {
 × 기여도           ${result.contributionRate}%
 ────────────────────────────────
 취득예상액          ${formatNumber(result.claimantShare)}원
-(-) 청구인 명의재산 ${formatNumber(result.claimantShare - result.paymentFromOpponent)}원
-= 상대방 지급액     ${formatNumber(result.paymentFromOpponent)}원`}
+(-) 청구인 명의재산 ${formatNumber(parseKoreanNumber(claimantAssets))}원
+→ 받을 금액(최소 0원)     ${formatNumber(result.paymentFromOpponent)}원`}
             </pre>
           </div>
 
@@ -260,7 +245,7 @@ export default function PropertyDivisionPage() {
           </div>
         </div>
 
-        <ActionInsight calculatorId="property-division" amount={result.claimantShare} />
+        <ActionInsight calculatorId="property-division" amount={result.paymentFromOpponent} />
         </>
       )}
     </CalculatorLayout>

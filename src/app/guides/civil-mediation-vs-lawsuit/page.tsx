@@ -1,117 +1,91 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import GuideShell from '@/components/guides/GuideShell';
+import { civilCost, SERVICE_FEE_UNIT } from '@/lib/calc/court-cost';
 
 export const metadata: Metadata = {
-  title: '민사조정 vs 소송: 비용·효력·절차 선택 실무',
-  description:
-    '민사조정과 정식 소송의 인지대·송달료·기간·효력 차이, 조정 전치, 불성립 시 이행, 어떤 분쟁에 조정이 유리한지 실무 기준으로 비교합니다.',
+  title: '민사조정과 소송 비용 비교 | 대여금 2,000만 원 사례',
+  description: '같은 대여금 2,000만 원을 민사조정, 지급명령, 소액소송으로 청구할 때의 접수 비용과 소송으로 넘어간 뒤의 인지 차액을 비교합니다.',
   alternates: { canonical: 'https://law-calc.kr/guides/civil-mediation-vs-lawsuit' },
 };
 
 export default function CivilMediationGuide() {
+  const claim = 20_000_000;
+  const lawsuit = civilCost(claim, 2, 1);
+  const mediation = civilCost(claim, 2, 'civil-mediation');
+  const order = civilCost(claim, 2, 'payment-order');
+  const won = (value: number) => value.toLocaleString('ko-KR') + '원';
+
   return (
     <GuideShell
       title="민사조정과 정식 소송의 차이점 및 비용 비교"
       category="소송/법원"
-      accentClass="text-teal-900"
       ctaBgClass="bg-teal-800 hover:bg-teal-900"
       datePublished="2026-04-08"
-      dateModified="2026-07-19"
-      description="민사조정과 소송의 비용·효력 비교 실무 가이드"
+      dateModified="2026-12-28"
+      description={metadata.description!}
       path="/guides/civil-mediation-vs-lawsuit"
       toolHref="/tools/court/civil-mediation"
       toolLabel="민사조정 비용 계산기 열기"
     >
       <p>
-        이웃 간 소음, 임대차 보증금, 소액 대여금, 계속적 거래 대금… 법정까지 가기 전에 &quot;한 번 맞춰 볼 수
-        있을까&quot; 하는 사건에는 <strong>민사조정</strong>이 먼저 거론됩니다. 반대로 증거가 명확하고 상대가
-        합의 의사가 전혀 없다면 조정이 시간만 끌 수도 있습니다. 이 글은 비용·효력·절차 관점에서 조정과 소송을
-        비교합니다.
+        지인에게 빌려준 2,000만 원을 돌려받으려 합니다. 상대가 빚은 인정하지만 매달 조금씩 갚고 싶다고 합니다.
+        원금을 다투는 상황과 달리 두 사람이 정해야 할 것은 첫 입금일, 매달 갚을 액수, 약속을 지키지 못했을 때의 처리입니다.
+        이때 민사조정을 신청하면 얼마를 준비해야 할까요?
       </p>
-
-      <h2>1. 한 줄 비교</h2>
+      <h2>같은 2,000만 원을 청구할 때의 접수 비용</h2>
+      <p>채권자와 채무자 각 1명, 원금만 청구하는 서면 접수를 가정했습니다. 각 절차의 이름을 누르면 같은 산식으로 본인의 금액을 계산할 수 있습니다.</p>
+      <div className="overflow-x-auto">
+        <table className="w-full text-right text-sm whitespace-nowrap">
+          <thead><tr><th className="text-left">절차</th><th>인지·수수료</th><th>송달료</th><th>합계</th></tr></thead>
+          <tbody>
+            {[
+              { label: '민사조정', path: 'civil-mediation', cost: mediation },
+              { label: '지급명령', path: 'payment-order', cost: order },
+              { label: '소액소송', path: 'lawsuit-cost', cost: lawsuit },
+            ].map(({ label, path, cost }) => (
+              <tr key={path}>
+                <th scope="row" className="text-left py-3"><Link className="text-teal-800 underline" href={`/tools/court/${path}`}>{label}</Link></th>
+                <td>{won(cost.stamp)}</td><td>{won(cost.service)}</td><td className="font-semibold">{won(cost.total)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p>
+        소장 인지액은 2,000만 원 × 0.45% + 5,000원으로 {won(lawsuit.stamp)}입니다.
+        조정 수수료와 지급명령 인지는 각각 그 10분의 1입니다. 두 절차의 합계가 다른 이유는
+        송달료를 1명당 조정은 {mediation.rounds}회분, 지급명령은 {order.rounds}회분 미리 내기 때문입니다.
+        소액사건은 {lawsuit.rounds}회분입니다. 2026년 7월 1일부터 e-Post 적용 사건의 1회 기준은 {won(SERVICE_FEE_UNIT)}입니다.
+      </p>
+      <h2>조정이 끝내 성립하지 않으면 얼마나 더 내나요?</h2>
+      <p>
+        신청한 금액을 그대로 유지하고 조정 불성립으로 소송에 넘어가면 조정을 신청한 때에 소를 제기한 것으로 봅니다.
+        소장 인지액 {won(lawsuit.stamp)}에서 이미 낸 {won(mediation.stamp)}을 빼면 추가 인지액은 <strong>{won(lawsuit.stamp - mediation.stamp)}</strong>입니다.
+        송달료는 이미 쓴 금액과 남은 잔액에 따라 추가 납부액이 달라지므로 두 행의 송달료 차액을 그대로 입금하지 마세요.
+        법원의 보정 안내를 확인하세요.
+      </p>
+      <h2>상대가 다투는 부분에 따라 달라지는 선택</h2>
       <ul>
-        <li>
-          <strong>소송:</strong> 판결로 권리·의무를 확정. 비용·시간·대립 강도가 상대적으로 큼.
-        </li>
-        <li>
-          <strong>조정:</strong> 합의(또는 조정에 갈음하는 결정)로 분쟁을 정리. 초기 인지가 소송보다 낮고, 성립
-          시 재판상 화해와 같은 강력한 효력.
-        </li>
+        <li><strong>분할 상환을 원할 때</strong> 조정에서 첫 회 500만 원과 이후 10회에 걸친 월 150만 원 지급안을 제시할 수 있습니다. 합계가 원금과 맞는지 확인하고 지급일과 지연 시 처리도 협의합니다.</li>
+        <li><strong>연락은 없지만 송달할 주소를 알 때</strong> 지급명령을 검토할 수 있습니다. 국내에서 공시송달 없이 송달할 수 있어야 합니다. 채무자가 송달받은 날부터 2주 안에 적법하게 이의하면 그 범위에서 소송으로 넘어갑니다.</li>
+        <li><strong>빌린 사실 자체를 다툴 때</strong> 송금 내역과 차용증, 돈의 성격을 확인할 수 있는 대화를 날짜순으로 맞춰 보세요. 1심 소송을 택할 때도 같은 자료가 필요합니다.</li>
       </ul>
-
-      <h2>2. 비용: 인지대·송달료 구조</h2>
+      <h2>조정조서를 읽을 때 확인할 내용</h2>
       <p>
-        조정신청 인지액은 일반적으로 정식 소송 인지액의 <strong>1/5</strong> 수준으로 설계되어 있습니다. 송달료
-        예납 횟수도 소송보다 적은 경우가 많습니다. 다만 조정이 불성립되어 소송으로 넘어가면, 이미 낸 조정 인지를
-        소송 인지에 충당하는 구조가 있어 &quot;완전히 버린 돈&quot;은 아닌 경우가 많습니다.
+        합의한 내용이 조서에 적혀 조정이 성립하면 재판상 화해와 같은 효력이 있습니다.
+        원금과 이자를 따로 적었는지, 각 회차의 지급일과 납부액이 분명한지 확인하세요.
+        법원이 조정을 갈음하는 결정을 했다면 결정 조서 정본을 송달받은 날부터 2주 이내에 이의를 신청할 수 있습니다.
       </p>
-      <p>
-        전자소송 이용 시 인지 감액 혜택이 있는 절차도 있으니, 관할·사건 유형에 맞는 최신 기준을 확인하세요.
-        대략 비용은 계산기로 가늠하고, 최종 납부는 법원 안내를 따릅니다.
-      </p>
-
-      <h2>3. 효력: 합의가 &apos;종이&apos;로 끝나지 않으려면</h2>
-      <p>
-        조정이 성립하거나, 법원의 조정에 갈음하는 결정에 적법하게 확정되면 <strong>재판상 화해와 동일한
-        효력</strong>을 갖는 것이 원칙입니다. 즉, 약속 불이행 시 별도 본안 없이 강제집행을 검토할 수 있는 길이
-        열립니다. 사적인 합의서만 쓰고 끝내는 경우와 집행력이 다릅니다.
-      </p>
-      <p>
-        반대로 조정이 불성립하거나 이의로 효력이 깨지면, 사건은 소송·심판 절차로 이어질 수 있습니다. &quot;조정
-        한번 받아봤다&quot;는 사실만으로 권리가 자동 확정되지는 않습니다.
-      </p>
-
-      <h2>4. 언제 조정이 유리한가</h2>
-      <ul>
-        <li>당사자 관계가 계속될 가능성이 있는 경우 (거래·이웃·임대차)</li>
-        <li>사실관계는 어느 정도 인정하면서 금액·이행 방법만 다투는 경우</li>
-        <li>빠른 종결과 비용 절감이 우선인 경우</li>
-        <li>증거는 있으나 판결까지 갈 실익(상대 자력)이 불확실한 경우</li>
+      <h2>계산 근거와 적용 범위</h2>
+      <p>전자 제출 감액과 변호사보수, 감정료, 집행 비용은 표에서 제외했습니다. 가사조정과 이미 소송 중인 사건의 조정 회부에도 이 표를 적용하지 않습니다.</p>
+      <ul className="text-teal-800 underline">
+        <li><a href="https://www.law.go.kr/법령/민사소송등인지법/제2조">민사소송 등 인지법 제2조 소장 인지액</a> · <a href="https://www.law.go.kr/법령/민사소송등인지법/제7조">제7조 지급명령</a></li>
+        <li><a href="https://www.law.go.kr/법령/민사조정규칙/제3조">민사조정규칙 제3조 수수료</a> · <a href="https://www.law.go.kr/법령/민사조정법/제36조">민사조정법 제36조 소송 이행</a></li>
+        <li><a href="https://www.law.go.kr/법령/민사조정법/제29조">조정 성립의 효력</a> · <a href="https://www.law.go.kr/법령/민사조정법/제34조">조정을 갈음하는 결정에 대한 이의</a></li>
+        <li><a href="https://www.law.go.kr/법령/민사소송법/제462조">지급명령 신청 요건</a> · <a href="https://www.law.go.kr/법령/민사소송법/제470조">지급명령에 대한 이의</a></li>
+        <li><a href="https://www.law.go.kr/LSW/flDownload.do?flSeq=162015281&amp;bylClsCd=200201">송달료 예납 횟수 별표 1 (한글 파일)</a> · <a href="https://www.scourt.go.kr/portal/dcboard/DcNewsViewAction.work?cbub_code=000600&amp;gubun=41&amp;pageIndex=1&amp;seqnum=20986">법원 송달료 변경 공지</a></li>
       </ul>
-      <h3>조정이 불리할 수 있는 경우</h3>
-      <ul>
-        <li>상대가 시간을 끄는 전략만 쓰는 경우</li>
-        <li>권리관계 확정이 시효·등기·강제집행에 필수인 경우</li>
-        <li>형사·행정 이슈와 복잡하게 얽힌 경우</li>
-      </ul>
-
-      <h2>5. 가사사건 조정 전치와의 구분</h2>
-      <p>
-        이혼 등 가사사건은 원칙적으로 조정 전치 구조가 적용되는 영역이 있습니다. 일반 민사조정과 창구·관할·비용
-        체계가 다를 수 있으므로, 가사 사건은 가사 절차 기준으로 따로 보아야 합니다.
-      </p>
-
-      <h2>6. 조정 준비 실무: 가서 말만 하면 되나</h2>
-      <p>조정도 &quot;감정 싸움&quot;이 되면 비용 절감 효과가 사라집니다. 최소한 아래를 준비하세요.</p>
-      <ol>
-        <li>청구 금액의 근거 (계약서, 입금내역, 손해 산정표)</li>
-        <li>양보 가능 구간 (최선 / 수용 / 결렬 라인)</li>
-        <li>이행 방법 (일시금, 분할, 담보, 이행 지체 시 조치)</li>
-        <li>비용 부담 조항을 어떻게 쓸지</li>
-      </ol>
-
-      <h2>7. 소송으로 갈 때 비용 전략</h2>
-      <p>
-        조정이 깨져 소송으로 가면 인지·송달료·변호사 보수 산입·감정료 등이 본격화됩니다. 소가를 어떻게 잡는지,
-        청구를 여러 개로 나눌지, 지급명령이 가능한 금전채권인지도 함께 설계해야 합니다. 관련해서는 소송비용·지급명령
-        계산기를 함께 쓰면 초기 자금 계획을 세우기 쉽습니다.
-      </p>
-
-      <h2>8. 체크리스트</h2>
-      <ul>
-        <li>상대 연락·주소가 정확한가 (송달 가능 여부)</li>
-        <li>시효·제척기간이 임박하지 않았는가</li>
-        <li>합의 후 집행 가능성(자력)을 봤는가</li>
-        <li>조항 문구에 이행기·지연손해·비용이 들어갔는가</li>
-      </ul>
-
-      <h2>9. 정리</h2>
-      <p>
-        민사조정은 &quot;싼 소송 대체재&quot;이면서 동시에 &quot;성립 시 강력한 집행권원&quot;입니다. 비용만 보고
-        고르지 말고, 합의 가능성·시간·집행 실익을 같이 보세요. 합의가 어려우면 처음부터 소송·지급명령을 선택하는
-        편이 나을 수도 있습니다.
-      </p>
     </GuideShell>
   );
 }

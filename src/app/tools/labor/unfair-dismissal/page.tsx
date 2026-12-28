@@ -224,7 +224,6 @@ export default function UnfairDismissalPage() {
           별도 쟁점입니다. 해고 30일 전 예고 여부와 통상임금 자료를 따로 확인하세요.
         </p>
         <Link
-          aria-label="Navigation link"
           href="/tools/labor/dismissal-notice"
           className="mt-2 inline-block text-sm font-medium hover:underline cursor-pointer focus:outline-none focus:ring-2 focus:ring-brand-primary focus:ring-offset-2 min-h-[44px] min-w-[44px]"
           style={{ color: category.color }}

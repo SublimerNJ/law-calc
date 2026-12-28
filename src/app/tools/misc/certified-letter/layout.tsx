@@ -3,16 +3,17 @@ import type { Metadata } from 'next';
 const BASE_URL = process.env.NEXT_PUBLIC_BASE_URL ?? 'https://law-calc.kr';
 const PATH = '/tools/misc/certified-letter';
 
+const description = '지급 요청이나 계약 관련 통지에 쓸 문서를 미리 보고 복사할 수 있습니다. 발송과 배달 확인은 우체국에서 별도로 진행합니다.';
+
 export const metadata: Metadata = {
-  title: '내용증명 작성 도우미 - 무료 계산',
-  description: '우편법 시행규칙에 따른 내용증명 우편 작성 방법을 안내하고, 보증금 반환 요구·계약 해제 통보·채권 청구 등 목적에 맞는 내용증명 초안 작성을 지원합니다. 소멸시효 중단 효력도 확인합니다.',
-  keywords: ['내용증명 작성', '내용증명 양식', '내용증명 효력', '내용증명 발송 방법', '채권 청구 내용증명', '계약 해제 통보', '소멸시효 중단'],
+  title: '내용증명 작성 도우미',
+  description,
   alternates: {
     canonical: `${BASE_URL}${PATH}`,
   },
   openGraph: {
     title: '내용증명 작성 도우미 | law-calc.kr',
-    description: '우편법 시행규칙에 따른 내용증명 우편 작성 방법을 안내하고, 보증금 반환 요구·계약 해제 통보·채권 청구 등 목적에 맞는 내용증명 초안 작성을 지원합니다. 소멸시효 중단 효력도 확인합니다.',
+    description,
     type: 'website',
     url: `${BASE_URL}${PATH}`,
     siteName: 'law-calc.kr',
@@ -21,7 +22,7 @@ export const metadata: Metadata = {
   twitter: {
     card: 'summary_large_image',
     title: '내용증명 작성 도우미 | law-calc.kr',
-    description: '우편법 시행규칙에 따른 내용증명 우편 작성 방법을 안내하고, 보증금 반환 요구·계약 해제 통보·채권 청구 등 목적에 맞는 내용증명 초안 작성을 지원합니다. 소멸시효 중단 효력도 확인합니다.',
+    description,
   },
   robots: {
     index: true,

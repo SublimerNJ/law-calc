@@ -18,7 +18,7 @@ export default function Footer() {
           </div>
 
           <div className="md:col-span-5 grid grid-cols-2 sm:grid-cols-3 gap-6">
-            {CATEGORIES.slice(0, 6).map((cat) => (
+            {CATEGORIES.map((cat) => (
               <div key={cat.id}>
                 <p className="text-sm font-semibold text-zinc-900 mb-2">{cat.name}</p>
                 <Link

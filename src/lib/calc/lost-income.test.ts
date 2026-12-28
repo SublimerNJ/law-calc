@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   calculateLostIncome,
+  compareLostIncome,
   calculatePresentValueCoefficient,
 } from './lost-income';
 
@@ -21,11 +22,11 @@ describe('calculateLostIncome', () => {
       remainingMonths: 12,
       treatmentMonths: 2,
       residualDisabilityMonths: 10,
-      monthlyNetIncome: 80_000,
-      treatmentLossBeforeFault: 159_006,
-      disabilityLossBeforeFault: 387_931,
-      lostIncomeBeforeFault: 546_937,
-      lostIncomeAfterFault: 410_202,
+      monthlyIncome: 120_000,
+      treatmentLossBeforeFault: 238_510,
+      disabilityLossBeforeFault: 581_896,
+      lostIncomeBeforeFault: 820_406,
+      lostIncomeAfterFault: 615_304,
     });
     expect(result.treatmentCoefficient).toBeCloseTo(1.9875861596, 10);
     expect(result.residualDisabilityCoefficient).toBeCloseTo(9.6982759986, 10);
@@ -44,10 +45,10 @@ describe('calculateLostIncome', () => {
 
     expect(result).toMatchObject({
       method: 'leibniz',
-      treatmentLossBeforeFault: 159_005,
-      disabilityLossBeforeFault: 387_746,
-      lostIncomeBeforeFault: 546_751,
-      lostIncomeAfterFault: 410_063,
+      treatmentLossBeforeFault: 238_508,
+      disabilityLossBeforeFault: 581_619,
+      lostIncomeBeforeFault: 820_127,
+      lostIncomeAfterFault: 615_095,
     });
     expect(result.treatmentCoefficient).toBeCloseTo(1.9875690846, 10);
     expect(result.residualDisabilityCoefficient).toBeCloseTo(9.6936529197, 10);
@@ -70,10 +71,25 @@ describe('calculateLostIncome', () => {
       remainingMonths: 300,
       treatmentMonths: 6,
       residualDisabilityMonths: 294,
-      treatmentLossBeforeFault: 11_828_097,
-      disabilityLossBeforeFault: 75_372_681,
-      lostIncomeBeforeFault: 87_200_778,
+      treatmentLossBeforeFault: 17_742_145,
+      disabilityLossBeforeFault: 113_059_022,
+      lostIncomeBeforeFault: 130_801_167,
     });
+  });
+
+  it('compares both methods on the same injury facts without deducting living costs', () => {
+    const comparison = compareLostIncome({
+      age: 40,
+      monthlyIncome: 3_000_000,
+      retirementAge: 65,
+      treatmentMonths: 6,
+      disabilityRate: 20,
+      faultRate: 10,
+    });
+    expect(comparison.hoffman.monthlyIncome).toBe(3_000_000);
+    expect(comparison.hoffman.lostIncomeAfterFault).toBe(117_721_050);
+    expect(comparison.leibniz.lostIncomeAfterFault).toBe(105_145_505);
+    expect(comparison.difference).toBe(12_575_545);
   });
 
   it('normalizes invalid numeric inputs to a non-estimating zero result', () => {
@@ -91,7 +107,7 @@ describe('calculateLostIncome', () => {
       remainingMonths: 0,
       treatmentMonths: 0,
       residualDisabilityMonths: 0,
-      monthlyNetIncome: 0,
+      monthlyIncome: 0,
       lostIncomeBeforeFault: 0,
       lostIncomeAfterFault: 0,
     });

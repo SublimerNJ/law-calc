@@ -3,16 +3,17 @@ import type { Metadata } from 'next';
 const BASE_URL = process.env.NEXT_PUBLIC_BASE_URL ?? 'https://law-calc.kr';
 const PATH = '/tools/misc/public-defender';
 
+const description = '형사소송법 제33조의 직권 선정 사유와 피고인의 청구, 권리보호를 위한 선정 절차를 상황별로 살펴봅니다. 소득이나 재산의 일률적인 상한선으로 자격을 판정하지 않습니다.';
+
 export const metadata: Metadata = {
-  title: '국선변호사 자격 확인기 - 무료 계산',
-  description: '형사소송법 제33조 및 국선변호인의 선정 등에 관한 규칙에 따른 국선변호인 선정 요건(필요적·재정적 자격)을 확인합니다. 사형·무기 등 중형 사건의 필요적 국선변호 규정도 안내합니다.',
-  keywords: ['국선변호사 자격', '국선변호인 신청', '형사소송법 33조', '국선변호 요건', '빈곤 변호인', '필요적 국선변호', '국선변호 신청 방법'],
+  title: '국선변호인 선정 요건 확인',
+  description,
   alternates: {
     canonical: `${BASE_URL}${PATH}`,
   },
   openGraph: {
-    title: '국선변호사 자격 확인기 | law-calc.kr',
-    description: '형사소송법 제33조 및 국선변호인의 선정 등에 관한 규칙에 따른 국선변호인 선정 요건(필요적·재정적 자격)을 확인합니다. 사형·무기 등 중형 사건의 필요적 국선변호 규정도 안내합니다.',
+    title: '국선변호인 선정 요건 확인 | law-calc.kr',
+    description,
     type: 'website',
     url: `${BASE_URL}${PATH}`,
     siteName: 'law-calc.kr',
@@ -20,8 +21,8 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: '국선변호사 자격 확인기 | law-calc.kr',
-    description: '형사소송법 제33조 및 국선변호인의 선정 등에 관한 규칙에 따른 국선변호인 선정 요건(필요적·재정적 자격)을 확인합니다. 사형·무기 등 중형 사건의 필요적 국선변호 규정도 안내합니다.',
+    title: '국선변호인 선정 요건 확인 | law-calc.kr',
+    description,
   },
   robots: {
     index: true,

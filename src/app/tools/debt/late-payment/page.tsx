@@ -51,8 +51,8 @@ export default function LatePaymentPage() {
       return;
     }
 
-    if (!startDate) {
-      setError('지연 시작일을 입력해주세요.');
+    if (!startDate || !endDate) {
+      setError('기간을 계산할 두 날짜를 입력하세요.');
       setResult(null);
       return;
     }
@@ -102,7 +102,7 @@ export default function LatePaymentPage() {
         </div>
 
         <div className="mb-4">
-          <label className="block text-sm text-slate-600 mb-2">지연 시작일 *</label>
+          <label className="block text-sm text-slate-600 mb-2">이자 계산 시작일의 전날 (제외) *</label>
           <input
             type="date"
             value={startDate}
@@ -112,7 +112,7 @@ export default function LatePaymentPage() {
         </div>
 
         <div className="mb-4">
-          <label className="block text-sm text-slate-600 mb-2">지연 종료일 *</label>
+          <label className="block text-sm text-slate-600 mb-2">마지막 날 (포함) *</label>
           <input
             type="date"
             value={endDate}
@@ -141,9 +141,9 @@ export default function LatePaymentPage() {
               onChange={(e) => setIsLawsuit(e.target.checked)}
               className="w-4 h-4 accent-[#06b6d4]"
             />
-            <span className="text-sm text-slate-600">소송 제기 여부 (소송촉진특례법 제3조 연 12%)</span>
+            <span className="text-sm text-slate-600">이 구간은 소송촉진법상 연 12%로 비교</span>
           </label>
-          <p className="text-xs text-gray-500 mt-1 ml-7">※ 소장 부본 송달일 다음날부터 소송촉진법 이율 적용</p>
+          <p className="text-xs text-gray-500 mt-1 ml-7">소장 부본 등이 송달된 다음 날부터 적용되는지 판결 주문을 확인하세요. 이율이 달라지는 구간은 분리해 입력하세요.</p>
         </div>
 
         {error && (
@@ -153,7 +153,7 @@ export default function LatePaymentPage() {
         )}
         {warning && <p className="text-orange-500 text-sm mb-3">{warning}</p>}
 
-        <button aria-label="Action button"
+        <button
           onClick={handleCalculate}
           className="w-full py-3 rounded-lg font-semibold text-white transition-opacity hover:opacity-90"
           style={{ backgroundColor: category.color }}

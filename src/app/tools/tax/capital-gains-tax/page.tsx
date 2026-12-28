@@ -85,9 +85,8 @@ function calculate(
   residenceYears: number,
 ): Result {
   const gain = transferPrice - acquisitionPrice;
-  const acqMs = new Date(acquisitionDate).getTime();
-  const trnMs = new Date(transferDate).getTime();
-  const holdingYears = Math.floor((trnMs - acqMs) / (365 * 24 * 60 * 60 * 1000));
+  const holdingYears = Number(transferDate.slice(0, 4)) - Number(acquisitionDate.slice(0, 4))
+    - (transferDate.slice(5) < acquisitionDate.slice(5) ? 1 : 0);
 
   // 1세대1주택 비과세 판단
   let exemptionNote: string | null = null;
@@ -111,7 +110,7 @@ function calculate(
   let longTermRate: number;
   if (assetType === 'stock') {
     longTermRate = 0;
-  } else if (isSingleHouse) {
+  } else if (isSingleHouse && holdingYears >= 3 && residenceYears >= 2) {
     longTermRate = getLongTermRate(holdingYears, residenceYears);
   } else {
     longTermRate = getGeneralLongTermRate(holdingYears);
@@ -211,8 +210,13 @@ export default function CapitalGainsTaxPage() {
       setWarning('입력 금액이 100억원을 초과합니다. 입력값을 확인해주세요.');
     }
 
+    if (assetType === 'stock') {
+      setWarning(`경비 반영 전 주식 양도차익은 ${formatNumber(trn - acq)}원입니다. 국내·해외, 상장 여부 및 대주주 요건에 따라 달라지는 주식 세액은 여기서 계산하지 않습니다.`);
+      setResult(null);
+      return;
+    }
     const resYears = parseInt(residenceYears, 10) || 0;
-    setResult(calculate(acq, trn, acquisitionDate, transferDate, assetType, isSingleHouse, houseCount, resYears));
+    setResult(calculate(acq, trn, acquisitionDate, transferDate, assetType, assetType === 'house' && isSingleHouse && houseCount === '1', houseCount, resYears));
   };
 
   const numInput = (value: string, setter: (v: string) => void) => ({
@@ -227,7 +231,7 @@ export default function CapitalGainsTaxPage() {
     { value: 'house', label: '주택' },
     { value: 'land', label: '토지' },
     { value: 'commercial', label: '상가' },
-    { value: 'stock', label: '주식' },
+    { value: 'stock', label: '주식(차익만)' },
   ];
 
   return (
@@ -290,11 +294,11 @@ export default function CapitalGainsTaxPage() {
               <label className="flex items-center gap-2 cursor-pointer">
                 <input
                   type="checkbox"
-                  checked={isSingleHouse}
+                  disabled={houseCount !== '1'} checked={isSingleHouse}
                   onChange={e => setIsSingleHouse(e.target.checked)}
                   className="accent-[#10b981] w-4 h-4"
                 />
-                <span className="text-sm text-slate-600">1세대 1주택 해당</span>
+                <span className="text-sm text-slate-600">1세대 1주택 비과세 요건을 별도로 확인했습니다</span>
               </label>
             </div>
 
@@ -324,7 +328,7 @@ export default function CapitalGainsTaxPage() {
                       type="radio"
                       name="houseCount"
                       checked={houseCount === val}
-                      onChange={() => setHouseCount(val)}
+                      onChange={() => { setHouseCount(val); if (val !== '1') setIsSingleHouse(false); }}
                       className="accent-[#10b981]"
                     />
                     <span className="text-sm text-slate-600">{label}</span>
@@ -338,7 +342,7 @@ export default function CapitalGainsTaxPage() {
         {error && <p className="text-red-500 text-sm mb-3">{error}</p>}
         {warning && <p className="text-orange-500 text-sm mb-3">{warning}</p>}
 
-        <button aria-label="Action button"
+        <button
           onClick={handleCalculate}
           className="w-full py-3 rounded-lg font-semibold text-white transition-opacity hover:opacity-90"
           style={{ backgroundColor: category.color }}

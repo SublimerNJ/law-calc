@@ -108,8 +108,8 @@ export default function MaternityLeavePage() {
         <div className="mb-4">
           <label className="block text-sm text-slate-600 mb-2">출산 유형</label>
           <div className="flex gap-2">
-            <button aria-label="Action button" onClick={() => setBirthType('single')} className={tabClass(birthType === 'single')}>단태아</button>
-            <button aria-label="Action button" onClick={() => setBirthType('multiple')} className={tabClass(birthType === 'multiple')}>다태아</button>
+            <button onClick={() => setBirthType('single')} className={tabClass(birthType === 'single')}>단태아</button>
+            <button onClick={() => setBirthType('multiple')} className={tabClass(birthType === 'multiple')}>다태아</button>
           </div>
         </div>
 
@@ -117,8 +117,8 @@ export default function MaternityLeavePage() {
         <div className="mb-4">
           <label className="block text-sm text-slate-600 mb-2">기업 규모</label>
           <div className="flex gap-2">
-            <button aria-label="Action button" onClick={() => setCompanySize('sme')} className={tabClass(companySize === 'sme')}>우선지원대상기업 (중소)</button>
-            <button aria-label="Action button" onClick={() => setCompanySize('large')} className={tabClass(companySize === 'large')}>대기업</button>
+            <button onClick={() => setCompanySize('sme')} className={tabClass(companySize === 'sme')}>우선지원대상기업 (중소)</button>
+            <button onClick={() => setCompanySize('large')} className={tabClass(companySize === 'large')}>대기업</button>
           </div>
         </div>
 
@@ -139,7 +139,7 @@ export default function MaternityLeavePage() {
         {error && <p className="text-red-500 text-sm mb-3">{error}</p>}
         {warning && <p className="text-orange-500 text-sm mb-3">{warning}</p>}
 
-        <button aria-label="Action button"
+        <button
           onClick={handleCalculate}
           className="w-full bg-teal-700 hover:bg-teal-900 text-white font-semibold py-3 rounded-lg transition-colors"
         >
