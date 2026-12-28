@@ -65,7 +65,7 @@ export default function ToolsDirectoryPage() {
         </header>
         <div className="directory">{CATEGORIES.map(cat=>
           <section key={cat.id} id={cat.id}>
-            <h2><Link href={'/tools/'+cat.id}>{cat.name} ↗</Link></h2>
+            <h2><Link href={'/tools/'+cat.id}>{cat.name}</Link></h2>
             <ul>{getToolsByCategory(cat.id).map(tool=><li key={tool.id}><Link href={tool.route}><strong>{tool.name}</strong><span>{tool.description}</span></Link></li>)}</ul>
           </section>
         )}</div>

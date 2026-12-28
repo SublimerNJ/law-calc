@@ -13,16 +13,9 @@
   padding: 18px 0 22px;
 }
 .plan-links a span {
-  display: flex;
-  justify-content: space-between;
   color: var(--pine);
   font-size: 14px;
   font-weight: 600;
-}
-.plan-links a b {
-  font-size: 18px;
-  line-height: 1;
-  font-weight: 400;
 }
 .plan-links strong {
   font-size: 18px;

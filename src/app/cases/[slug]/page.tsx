@@ -147,7 +147,7 @@ export default async function NotePage(props: Props) {
                 <li key={s.url}>
                   <a href={s.url} target="_blank" rel="noreferrer">
                     {i === 0 ? note.lab.input + ' · ' : ''}
-                    {s.label} ↗
+                    {s.label}
                   </a>
                 </li>
               ))}

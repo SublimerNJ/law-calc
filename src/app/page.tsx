@@ -74,7 +74,7 @@ export default function Home() {
                       ][i]
                     }
                   </p>
-                  <span className="read-more">판결 읽고 검산하기 ↗</span>
+                  <span className="read-more">판결 읽고 검산하기</span>
                 </Link>
               );
             })}
@@ -92,7 +92,7 @@ export default function Home() {
               <div key={cat.id} id={cat.id}>
                 <h3>
                   <Link href={'/tools/' + cat.id}>
-                    {cat.name} <span>↗</span>
+                    {cat.name}
                   </Link>
                 </h3>
                 <ul>

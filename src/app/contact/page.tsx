@@ -42,7 +42,7 @@ export default function Contact() {
           encodeURIComponent(template)
         }
       >
-        제보 양식으로 메일 앱 열기 ↗
+        제보 양식으로 메일 앱 열기
       </a>
       <div className="prose">
         <p>작성 화면만 열립니다. 내용을 검토한 뒤 직접 보내세요.</p>

@@ -14,7 +14,7 @@ export default function CaseLinks({ toolId, guideId }: { toolId?: string; guideI
           <span>
             {n.court} {n.docket}
           </span>
-          {n.title} ↗
+          {n.title}
         </Link>
       ))}
     </aside>

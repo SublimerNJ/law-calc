@@ -492,10 +492,6 @@ summary {
   font-weight: bold;
   margin-bottom: 12px;
 }
-.sector-grid h3 span {
-  color: var(--burnt);
-  font-size: 16px;
-}
 .sector-grid ul {
   display: flex;
   flex-wrap: wrap;

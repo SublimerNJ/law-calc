@@ -66,7 +66,7 @@ export default async function PlanPage({ params }: Props) {
                   <span>
                     {n.court} {n.docket}
                   </span>
-                  {n.title} ↗
+                  {n.title}
                 </Link>
               ))}
             </aside>

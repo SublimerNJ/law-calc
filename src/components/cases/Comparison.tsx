@@ -113,7 +113,7 @@ export function Comparison({ id, compact = false }: { id: ScenarioId; compact?: 
             target="_blank"
             rel="noreferrer"
           >
-            {scenario.source[0]} ↗
+            {scenario.source[0]}
           </a>
           <div className="mt-5 flex flex-wrap gap-2">
             {scenario.tools.map((toolId) => {

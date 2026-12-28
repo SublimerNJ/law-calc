@@ -8,7 +8,7 @@ const premiumSource = {
   url: 'https://www.law.go.kr/lsLinkCommonInfo.do?chrClsCd=010202&lsJoLnkSeq=1029728509',
 };
 const absenceSource = {
-  label: '산업재해보상보험법 제52조 · 휴업급여',
+  label: '산업재해보상보험법 제52조 · 가상 사례의 휴업급여 계산 근거',
   url: 'https://www.law.go.kr/lsLinkCommonInfo.do?chrClsCd=010202&lsJoLnkSeq=1034010579',
 };
 
